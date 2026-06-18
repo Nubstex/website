@@ -1,0 +1,3128 @@
+<!DOCTYPE html>
+<html lang="pl" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Wbudowane - Pełna Baza Odpowiedzi</title>
+    <style>
+        :root {
+            --background: #0a0a12;
+            --card: rgba(22, 22, 34, 0.6);
+            --border: rgba(255, 255, 255, 0.1);
+            --cyber-cyan: #00f0ff;
+            --cyber-green: #00ff66;
+            --text: #f0f0f5;
+            --muted: #8a8a9d;
+        }
+        body {
+            background-color: var(--background);
+            color: var(--text);
+            font-family: system-ui, -apple-system, sans-serif;
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        .container {
+            max-width: 800px;
+            width: 100%;
+        }
+        h1 {
+            color: var(--text);
+            font-size: 24px;
+            margin-bottom: 5px;
+        }
+        .search-box {
+            position: relative;
+            margin-bottom: 20px;
+            width: 100%;
+        }
+        input {
+            width: 100%;
+            padding: 12px 20px;
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            color: var(--text);
+            font-size: 16px;
+            box-sizing: border-box;
+            transition: border-color 0.2s;
+        }
+        input:focus {
+            outline: none;
+            border-color: var(--cyber-cyan);
+        }
+        .counter {
+            font-family: monospace;
+            color: var(--muted);
+            margin-bottom: 15px;
+            font-size: 14px;
+        }
+        .card {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 15px;
+            backdrop-filter: blur(4px);
+        }
+        .q-header {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 10px;
+        }
+        .q-num {
+            font-family: monospace;
+            background: rgba(255,255,255,0.05);
+            padding: 2px 8px;
+            border-radius: 4px;
+            color: var(--muted);
+        }
+        .q-text {
+            font-weight: 600;
+            line-height: 1.5;
+        }
+        .answers {
+            margin-top: 15px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+        .ans {
+            font-family: monospace;
+            padding: 10px;
+            border-radius: 6px;
+            background: rgba(0, 0, 0, 0.2);
+            border: 1px solid transparent;
+            white-space: pre-wrap;
+        }
+        .ans.correct {
+            background: rgba(0, 255, 102, 0.1);
+            border-color: rgba(0, 255, 102, 0.3);
+            color: var(--cyber-green);
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>Wbudowane - Pełna Baza Odpowiedzi</h1>
+    <div class="counter"><span class="badge" style="color:var(--cyber-green)">ZDEKODOWANO: <span id="totalCount">0</span> PYTAŃ</span></div>
+    
+    <div class="search-box">
+        <input type="text" id="searchInput" placeholder="Wpisz słowo kluczowe z pytania lub odpowiedzi..." oninput="filterQuestions()">
+    </div>
+    
+    <div class="counter" id="resultCounter">Widoczne pytania: 0/0</div>
+
+    <div id="questionsContainer"></div>
+</div>
+
+<script>
+    const questionsData = [
+    {
+        "id": 1,
+        "q": "Zarządzanie procesami w systemie wbudowanym polega na :",
+        "ans": [
+            "organizacji wymiany informacji między procesami",
+            "alokowanie zasobów dla procesów",
+            "tworzenie, blokowanie i usuwanie procesów.",
+            "synchronizację współpracy procesów"
+        ],
+        "correct": "wszystkie odpowiedzi są poprawne"
+    },
+    {
+        "id": 2,
+        "q": "Proces systemu wbudowanego posiada następujące atrybuty/zasoby:",
+        "ans": [
+            "blok PCB, który zawiera Stan procesu, listę otwartych plików oraz listę używanych rejestrów specjalnych i instrukcji uprzywilejowanych",
+            "pamięć (wirtualną), dane, unikalny PID, timer systemowy, listę deskryptorów otwartych plików",
+            "blok PCB, który zawiera listę otwartych deskryptorów oraz informacje o zarządzaniu pamięcią"
+        ],
+        "correct": "blok PCB, który zawiera Stan procesu, Licznik rozkazów, Rejestry procesora oraz zaplanowane operacje we/wy"
+    },
+    {
+        "id": 3,
+        "q": "Przerwania są specyficzną odmianą wyjątku. Wszystkie dostępne wyjątki w rdzeniu",
+        "ans": [
+            "Dwupoziomowy system przerwań (współdzielonych) zapewnia poprzez maskowanie możliwość zmian domyślnych priorytetów",
+            "Przerwanie programowe, zwane także wyjątkiem, jest to przerwanie które jest spowodowane przez wywołanie instrukcji SWI w trybie supervisor.",
+            "Przerwania (wyjątki) programowe i sprzętowe są obsługiwane bezpośrednio przez CPU",
+            "Przerwania od urządzeń systemowych (timer PIT, port DBGU, ... są uprzywilejowane i występują dla ID=0"
+        ],
+        "correct": "Wyjątki IRQ oraz FIQ są zgłaszane przez urządzenia peryferyjne, aby mogły zaistnieć musi zostać wyzerowany bit 6 (FIQ) i/lub bit 7(IRQ)."
+    },
+    {
+        "id": 4,
+        "q": "Wywłaszczanie w systemach wbudowanych polega na wstrzymanie aktualnie wykonywanego zadania (np. proces lub wątek), aby umożliwić działanie innemu zadaniu. Jakie korzyści daje wywłaszczanie:",
+        "ans": [
+            "umożliwia bezkolizyjne blokowanie zadań odpowiedzialne za obsługę przerwań sprzętowych",
+            "Nie ingeruje w system przerwań;",
+            "zabiera więcej czasu i zasobów na zachowanie aktualnego stanu ale umożliwia to szybkie wznowienie wywłaszczonego procesu"
+        ],
+        "correct": "Zapewnia szybszą odpowiedź na nowe zdarzenie w systemie;"
+    },
+    {
+        "id": 5,
+        "q": "Schemat logiczny sterownika PLC jako rozwiązanie systemu wbudowanego:",
+        "ans": [
+            "Posiada budowę warstwową, w której występują: układy we i układy wy, Markery, Liczniki, Timery oraz Rejestry.",
+            "Definiuje interfejsy komunikacyjne oraz interfejs użytkownika",
+            "Definiuje zasoby systemowe, zadania (ang. tasks), zmienne globalne ,ścieżki dostępu, programy i bloki funkcji."
+        ],
+        "correct": "Posiada budowę warstwową, w której występują: jednostki ALU, sterowniki urządzeń we/wy, interpreter poleceń, interfejsy"
+    },
+    {
+        "id": 6,
+        "q": "Startup układu SAM7 (inicjalizacja mikrokontrolera po Resecie):",
+        "ans": [
+            "Jest to programowa realizacja resetu mikrokontrolera",
+            "to inaczej nagłówek programu umieszczony w module głównym _main()_",
+            "Jest to konfiguracja modelu pamięci dla aplikacji użytkownika"
+        ],
+        "correct": "Jest to zbiór procedur inicjujących pracę mikrokotrolera przed wywołaniem modułu głównego _main()_"
+    },
+    {
+        "id": 7,
+        "q": "Wywłaszczanie w systemach wbudowanych polega na wstrzymanie aktualnie wykonywanego zadania (np. proces lub wątek), aby umożliwić działanie innemu zadaniu. Jakie korzyści daje wywłaszczanie:",
+        "ans": [
+            "umożliwia bezkolizyjne blokowanie zadań odpowiedzialne za obsługę przerwań sprzętowych",
+            "Nie ingeruje w system przerwań;",
+            "zabiera więcej czasu i zasobów na zachowanie aktualnego stanu ale umożliwia to szybkie wznowienie wywłaszczonego procesu"
+        ],
+        "correct": "Zapewnia szybszą odpowiedź na nowe zdarzenie w systemie;"
+    },
+    {
+        "id": 8,
+        "q": "Układ pamięciowy sterownika PLC",
+        "ans": [
+            "Ustawia na wyjściu Q elementu pamięciowego „1\"",
+            "Ustawia na wyjściu Q elementu pamięciowego „0\"",
+            "Realizuje samopodtrzymanie z wykorzystaniem układu pamięci R-S dla zbocza opadającego"
+        ],
+        "correct": "Realizuje samopodtrzymanie z wykorzystaniem układu pamięci R-S dla zbocza narastającego"
+    },
+    {
+        "id": 9,
+        "q": "Fukcję XOR można zapisać w języku strukturalnym, następująco:",
+        "ans": [
+            "LD 0.0\r\n        AND NOT 0.1\r\n        LD 0.0\r\n        AND 0.1\r\n        ORLD\r\n        OUT 1.0",
+            "LD NOT 0.0\r\n        AND NOT 0.1\r\n        LD 0.0\r\n        AND 0.1\r\n        ORLD\r\n        OUT 1.0",
+            "LD 0.0\r\n        AND 0.1\r\n        LD NOT 0.0\r\n        AND NOT 0.1\r\n        ORLD\r\n        OUT 1.0"
+        ],
+        "correct": "LD 0.0\r\n        AND NOT 0.1\r\n        LD NOT 0.0\r\n        AND 0.1\r\n        ORLD\r\n        OUT 1.0"
+    },
+    {
+        "id": 10,
+        "q": "Schemat logiczny sterownika PLC jako rozwiązanie systemu wbudowanego:",
+        "ans": [
+            "Posiada budowę warstwową, w której występują: układy we i układy wy, Markery, Liczniki, Timery oraz Rejestry.",
+            "Definiuje interfejsy komunikacyjne oraz interfejs użytkownika",
+            "Definiuje zasoby systemowe, zadania (ang. tasks), zmienne globalne ,ścieżki dostępu, programy i bloki funkcji."
+        ],
+        "correct": "Posiada budowę warstwową, w której występują: jednostki ALU, sterowniki urządzeń we/wy, interpreter poleceń, interfejsy"
+    },
+    {
+        "id": 11,
+        "q": "Pewność systemu jest miarą jego zdolności do nieprzerwanego poprawnego działania w pewnym przedziale czasowym. Może być mierzona jako:",
+        "ans": [
+            "średni czas naprawy - MTTR",
+            "wszystkie odpowiedzi są poprawne",
+            "średni czas do awarii – MTTF"
+        ],
+        "correct": "średni czas pomiędzy awariami (MTTF)."
+    },
+    {
+        "id": 12,
+        "q": "Inwersja priorytetów jako mechanizm ograniczają zjawisko zakleszczenia realizowana jest poprzez algorytm:",
+        "ans": [
+            "FCFS (first come, first serve)",
+            "RMS – Rate Monotonic Scheduling Algorithm",
+            "SJF (shortest job first)"
+        ],
+        "correct": "Ceiling Semaphore Protocol"
+    },
+    {
+        "id": 13,
+        "q": "Jądro systemów czasu rzeczywistego stanowi swoiste spoiwem łączący cały system. Jego funkcje to – wskaż NIEPOPRAWNĄ odpowiedź:",
+        "ans": [
+            "programy mają do czynienia z jądrem za pomocą specjalnych procedur bibliotecznych, nazywanych „wywołaniami jądra\" ang. „kernel calls\", które wykonują kod umieszczony w jądrze;",
+            "wszystkie podsystemy, włączając aplikacje użytkownika, komunikują się nawzajem używając mechanizmu przekazywania wiadomości, dostarczanego przez jądro za pomocą „wywołań jądra\".",
+            "Wywołania jądra powoduje wykonywanie kodu w jądrze podczas np.: komunikacji IPC lub podczas obsługi przerwań, timerów, wątków itp.;"
+        ],
+        "correct": "Wywołania jądra są wywłaszczające co powoduje blokadę/ zatrzymanie aktualnie wykonywanych zadań"
+    },
+    {
+        "id": 14,
+        "q": "System RTOS przewidziany do działania w urządzeniu opartym na mikrokontrolerze, musi spełniać szereg warunków:",
+        "ans": [
+            "wszelkie opóźnienia systemu operacyjnego są mierzone jak dla systemu Firm real-time systems (w dziesiątych częściach sekundy lub krótszych odstępach czasu).",
+            "reagować płynnie na zadania zależne od czasu i innych zdarzeń zachodzących w otoczeniu",
+            "zapewnia współbieżność tylko dla zadań RT"
+        ],
+        "correct": "wykorzystywać specyfikę architektury urządzenia, w tym pamięci wbudowanej na którym działa w odniesieniu do budowy sterowników urządzeń"
+    },
+    {
+        "id": 15,
+        "q": "Wykres czasowy timera TOFF sterownika PLC",
+        "ans": [
+            "b",
+            "c"
+        ],
+        "correct": "a"
+    },
+    {
+        "id": 16,
+        "q": "Algorytm RMS – Rate Monotonic Scheduling Algorithm",
+        "ans": [
+            "wszystkie odpowiedzi są poprawne",
+            "posiada duży limit szeregowalności – wszystkie zadania będą wykonane na czas.",
+            "pozwala na szeregowanie zadań aperiodycznych –jest gwarantowane ich wykonanie na czas",
+            "cechuje się 100% szeregowalnością zadań - im bliższy deadline, tym wyższy priorytet;"
+        ],
+        "correct": "algorytm szeregowania bazujący na statycznych priorytetach, pierwsze zadania, które zostaną szeregowane posiadają krótszy czas wykonania – wyższy jego priorytet"
+    },
+    {
+        "id": 17,
+        "q": "Przełączanie wątków dla systemu wbudowanego na platformę AT91SA7 odbywa się:",
+        "ans": [
+            "W przerwaniu SW1 poprzez wywłaszczenie jądra systemu",
+            "W przerwaniu od timera PIT na końcu każdej epoki.",
+            "W przerwaniu SW1 poprzez przywrócenie sterowania do funkcji obsługującej wektor przerwań"
+        ],
+        "correct": "W przerwaniu od timera PIT z uwzględnieniem zadań szeregowanych oraz planowanego czasu wykonania bieżącego zadania"
+    },
+    {
+        "id": 18,
+        "q": "Architektura systemu wbudowanego (SCR) dla układu SAM7",
+        "ans": [
+            "Zbudowana jest wg modelu klasycznego z mechanizmem współdzielenia zasobów",
+            "Przyjmuje model mikrojądra z wyszczególnioną magistralą programową",
+            "To prosty program wbudowany z szeregiem procedur wywoływanych zgodnie z logiką programu."
+        ],
+        "correct": "Posiada budowę monolityczną ze sterownikami urządzeń umieszczonymi w jądrze systemu"
+    },
+    {
+        "id": 19,
+        "q": "Blok kontrolny procesu PCB zawiera wiele informacji związanych z danym procesem, które obejmują:",
+        "ans": [
+            "Informacje o planowaniu przydziału czasu procesora: numer i liczba kwantów pracy procesora w ramach epoki.",
+            "Informacje o zarządzaniu pamięcią: Mogą to być informacje takie, jak zawartości rejestrów indeksowych i wskaźnikowych, tablice stron zależnie od organizacji pamięci używanej przez system operacyjny.",
+            "Rejestry specjalne zależne od architektury mikrokontrolera, takie jak: rejestry indeksowe, rejestry używanych układów we/wy, timerów, itp."
+        ],
+        "correct": "Licznik rozkazów: Licznik ten wskazuje adres następnego rozkazu do wykonania w procesie."
+    },
+    {
+        "id": 20,
+        "q": "Funkcje systemowe w systemach wbudowanych wielowątkowych:",
+        "ans": [
+            "Wywołanie funkcji wymaga pracy w trybie supervisor (w ARM7)",
+            "wszystkie odpowiedzi są prawidłowe",
+            "Przekazywanie parametrów do funkcji obudowującej wywołanie systemowe odbywa się w przerwaniu programowym INT 80 za pomocą stosu",
+            "Numer funkcji przekazywany jest przez rejestr ogólnego przeznaczenia eax (w x86) a status potwierdzenia przez ebx (w x86)"
+        ],
+        "correct": "Zapewniają sterowanie przepływem danych pomiędzy aplikacją a plikami umieszczonymi w pamięci rozszerzonej systemu np. na karcie SD na której zastosowano system plików FAT32"
+    },
+    {
+        "id": 21,
+        "q": "Hard real-time systems to system, który cechuje:",
+        "ans": [
+            "wymaga pamięci pomocniczej w celu organizacji bloków wymiany danych między procesami;",
+            "rzadkie niedotrzymanie terminów ukończenia zadań jest dopuszczalne, ale może pogorszyć jakość usług systemu",
+            "zadania wykonywane są tak szybko jak to możliwe",
+            "planuje ograniczenia opóźnień w systemie dla zadań RT i non-RT;",
+            "umożliwia współpracę z systemami z podziałem czasu."
+        ],
+        "correct": "nie posiada pamięci wirtualnej;"
+    },
+    {
+        "id": 22,
+        "q": "Obsługa timerów w mikrokontrolerach AVR. Sygnalizacja zdarzeń. Wskaż błędną odpowiedź.",
+        "ans": [
+            "Timer Overflow (przepełnienie timera) – Przepełnienie sygnalizowane jest przy pomocy bitu TOVx w rejestrze TIFR.",
+            "Compare Match (spełniony warunek porównania) – Wskazanie przez timer wartości identycznej z zapisaną w rejestrze OCRx powoduje ustawienie flagi OCFx (Output Compare Flag) w rejestrze TIFR.",
+            "Compare Match (spełniony warunek porównania) – W trybie PWM timer jednocześnie z zerowaniem flagi OCFx w rejestrze TIFR zeruje rejestr liczący TCNTx."
+        ],
+        "correct": "Input Capture (przechwycenie wartości) – Zmiana stanu na wejściu Input Capture (IC) powoduje, że flaga ICFx (Input Capture Flag) jest ustawiana w rejestrze TIFR."
+    },
+    {
+        "id": 23,
+        "q": "Hard real-time systems to system który cechuje:",
+        "ans": [
+            "planuje ograniczenia opóźnień w systemie dla zadań RT i non-RT",
+            "wymaga pamięci pomocniczej w celu organizacji bloków wymiany danych między procesami",
+            "umożliwia współpracę z systemami z podziałem czasu."
+        ],
+        "correct": "nie posiada pamięci wirtualnej"
+    },
+    {
+        "id": 24,
+        "q": "Blok kontrolny procesu PCB zawiera wiele informacji związanych z danym procesem, które obejmują:",
+        "ans": [
+            "Rejestry specjalne zależne od architektury mikrokontrolera",
+            "Informacje o planowaniu przydziału czasu procesora",
+            "Informacje o zarządzaniu pamięcią"
+        ],
+        "correct": "Licznik rozkazów"
+    },
+    {
+        "id": 25,
+        "q": "Funkcje systemowe w systemach wbudowanych wielozadaniowych i wielowątkowych:",
+        "ans": [
+            "pod Linuksem dostępne są poprzez przerwanie SWI",
+            "są dostarczane przez jądro systemu",
+            "wykonują operacje na deskryptorach systemowych (zainicjowanych zasobów)."
+        ],
+        "correct": "stanowią interfejs pomiędzy aplikacją użytkownika a jądrem systemu"
+    },
+    {
+        "id": 26,
+        "q": "Proces systemu wbudowanego posiada następujące atrybuty:",
+        "ans": [
+            "Pamięć (wirtualną), dane, unikalny PIO, timer systemowy, listę deskryptorów otwartych plików",
+            "Block PCB, który zawiera listę otwartych deskryptorów oraz informacje o zarządzaniu pamięcią",
+            "Block PCB, który zawiera Stan procesu, listę otwartych plików oraz listę używanych rejestrów specjalnych i instrukcji uprzywilejowanych"
+        ],
+        "correct": "Block PCB, który zawiera Stan procesu, licznik rozkazów. Rejestry procesora oraz zaplanowane operacje we/wy"
+    },
+    {
+        "id": 27,
+        "q": "Jądro systemów czasu rzeczywistego stanowi swoiste spoiwem łączący cały system. Jego funkcje to - wskaż niepoprawną odpowiedź:",
+        "ans": [
+            "Wywołanie jądra powoduje wykonywanie kodu w jądrze podczas np.: komunikacji IPC lub podczas obsługi przerwań, timerów, wątków itp.",
+            "programy mają do czynienia z jądrem za pomocą specjalnych procedur bibliotecznych, nazywanych \"wywołaniem jądra\" ang. \"kernel calls\", które wykonują kod umieszczony w jądrze",
+            "wszystkie podsystemy, włączając aplikacje użytkownika, komunikują się nawzajem używając mechanizmu przekazywania wiadomości, dostarczanego przez jądro za pomocą \"wywołań jądra\""
+        ],
+        "correct": "Wywołania jądra są wywłaszczające co powoduje blokadę/ zatrzymanie aktualnie wykonywanych zadań."
+    },
+    {
+        "id": 28,
+        "q": "Planista jako algorytm szeregujący rozwiązujący jedno z najważniejszych zagadnień programowania systemów czasu rzeczywistego:",
+        "ans": [
+            "przydziela czas pracy procesora oraz dostęp do urządzeń we/wy dla procesów aperiodycznych",
+            "Planista długoterminowy wybiera procesy aktywne i ładuje je do kolejki procesów gotowych",
+            "wszystkie odpowiedzi są poprawne"
+        ],
+        "correct": "Planista krótkoterminowy wybiera jeden proces spośród procesów gotowych do wykonania i przydziela mu czas pracy procesora (przydziela procesor)"
+    },
+    {
+        "id": 29,
+        "q": "Inwersja priorytetów jako mechanizm ograniczają zjawisko zakleszczenia realizowana jest poprzez algorytm:",
+        "ans": [
+            "SJF",
+            "RMS",
+            "FCFS"
+        ],
+        "correct": "CSP"
+    },
+    {
+        "id": 30,
+        "q": "Do czego służy CSP w RTOS?",
+        "ans": [
+            "zadanie nie może być rozpoczęte dopóki jego priorytet nie jest najwyższy z pośród aktywnych zadań lub poziom wywłaszczenia nie jest wyższy od pułapu systemowego",
+            "podobny do FIFO, bardzo słaba interaktywność systemu – pojedynczy długi proces blokuje cały system",
+            "pierwsze najkrótsze zadanie, wada problem głodzenia długich procesów"
+        ],
+        "correct": "Zapewnia wyłączny dostęp do danego zasobu, jest równy najwyższemu priorytetowi zadania"
+    },
+    {
+        "id": 31,
+        "q": "Do czego służy FCFS w RTOS?",
+        "ans": [
+            "Zapewnia wyłączny dostęp do danego zasobu, jest równy najwyższemu priorytetowi zadania",
+            "zadanie nie może być rozpoczęte dopóki jego priorytet nie jest najwyższy z pośród aktywnych zadań lub poziom wywłaszczenia nie jest wyższy od pułapu systemowego",
+            "pierwsze najkrótsze zadanie, wada problem głodzenia długich procesów"
+        ],
+        "correct": "podobny do FIFO, bardzo słaba interaktywność systemu – pojedynczy długi proces blokuje cały system"
+    },
+    {
+        "id": 32,
+        "q": "Do czego służy SRP w RTOS?",
+        "ans": [
+            "podobny do FIFO, bardzo słaba interaktywność systemu – pojedynczy długi proces blokuje cały system",
+            "Zapewnia wyłączny dostęp do danego zasobu, jest równy najwyższemu priorytetowi zadania",
+            "pierwsze najkrótsze zadanie, wada problem głodzenia długich procesów"
+        ],
+        "correct": "zadanie nie może być rozpoczęte dopóki jego priorytet nie jest najwyższy z pośród aktywnych zadań lub poziom wywłaszczenia nie jest wyższy od pułapu systemowego"
+    },
+    {
+        "id": 33,
+        "q": "Do czego służy SJF w RTOS?",
+        "ans": [
+            "podobny do FIFO, bardzo słaba interaktywność systemu – pojedynczy długi proces blokuje cały system",
+            "Zapewnia wyłączny dostęp do danego zasobu, jest równy najwyższemu priorytetowi zadania",
+            "zadanie nie może być rozpoczęte dopóki jego priorytet nie jest najwyższy z pośród aktywnych zadań lub poziom wywłaszczenia nie jest wyższy od pułapu systemowego"
+        ],
+        "correct": "pierwsze najkrótsze zadanie, wada problem głodzenia długich procesów"
+    },
+    {
+        "id": 34,
+        "q": "Co robi planista krótkoterminowy?",
+        "ans": [
+            "przydziela czas pracy procesora oraz dostęp do urządzeń we/wy dla procesów aperiodycznych",
+            "wybiera procesy z puli i ładuje je do pamięci w celu wykonania.",
+            "Podstawowym zadaniem jest automatyczne przekazywanie sterowania od jednego zadania do następnego"
+        ],
+        "correct": "wybiera jeden proces spośród procesów gotowych do wykonania i przydziela mu czas pracy procesora"
+    },
+    {
+        "id": 35,
+        "q": "Co robi planista długoterminowy?",
+        "ans": [
+            "wybiera jeden proces spośród procesów gotowych do wykonania i przydziela mu czas pracy procesora",
+            "przydziela czas pracy procesora oraz dostęp do urządzeń we/wy dla procesów aperiodycznych",
+            "Podstawowym zadaniem jest automatyczne przekazywanie sterowania od jednego zadania do następnego"
+        ],
+        "correct": "wybiera procesy z puli i ładuje je do pamięci w celu wykonania."
+    },
+    {
+        "id": 36,
+        "q": "Startup układu SAM7 (inicjalizacja mikrokontrolera po Resecie):",
+        "ans": [
+            "Jest to konfiguracja modelu pamięci dla aplikacji użytkownika",
+            "to inaczej nagłówek programu umieszczony w module głównym main()",
+            "jest to programowa realizacja resetu mikrokontrolera"
+        ],
+        "correct": "Jest to zbiór procedur inicjujących pracę mikrokontrolera przed wywołaniem modułu głównego main()"
+    },
+    {
+        "id": 37,
+        "q": "Zarządzanie procesami w systemie wbudowanym polega na:",
+        "ans": [
+            "Blokowanie zasobów dla procesów",
+            "Synchronizację współpracy procesów",
+            "Organizacja wymiany informacji między procesami"
+        ],
+        "correct": "Wszystkie odpowiedzi są poprawne"
+    },
+    {
+        "id": 38,
+        "q": "Architektura systemu wbudowanego SCR dla układu SAM7:",
+        "ans": [
+            "Przyjmuje model mikrojądra z wyspecjalizowaną magistralą programową",
+            "Posiada budowę monolityczną ze sterownikami urządzeń umieszczonymi w jądrze systemu",
+            "To prosty program wbudowany z szeregiem procedur wywoływanych zgodnie z logiką programu"
+        ],
+        "correct": "Zbudowana jest wg modelu klasycznego z mechanizmem współdzielenia zasobów"
+    },
+    {
+        "id": 39,
+        "q": "Architektura systemu wbudowanego (SCR) dla układu SAM7 oparta na modelu systemu Linuks:",
+        "ans": [
+            "To prosty program wbudowany jest szeregiem procedur wywoływanych zgodnie z logiką programu",
+            "Posiada budowę monolityczną ze sterownikami urządzeń umieszczonymi w jądrze systemu",
+            "Przyjmuje model mikrojądra z wyszczególnioną magistralą programową"
+        ],
+        "correct": "Zbudowana jest wg modelu klasycznego z mechanizmem współdzielenia zasobów"
+    },
+    {
+        "id": 40,
+        "q": "Proces systemu wbudowanego posiada następujące atrybuty/zasoby:",
+        "ans": [
+            "pamięc(wirtualną), dane,unikalny PID, timer systemowy, listę deskryptorów otwartych plików",
+            "blok PCB, który zawiera Stan procesu, listę otwartych plików oraz listę używanych rejestrów specjalnych i instrukcji uprzywilejowanych",
+            "blok PCB, który zawiera listę otwartych deskryptorów oraz informacje o zarządzaniu pamięcią"
+        ],
+        "correct": "blok PCB, który zawiera Stan procesu, Licznik rozkazów, Rejestry procesora oraz zaplanowane operacje we/wy"
+    },
+    {
+        "id": 41,
+        "q": "Funkcje systemowe:",
+        "ans": [
+            "Wykonują operacje na deskryptorach systemowych (zainicjowanych zasobów)",
+            "pod Linuksem dostępne są poprzez przerwanie SWI",
+            "są dostarczane przez jądro systemu"
+        ],
+        "correct": "stanowią interfejs pomiędzy aplikacją użytkownika a jądrem systemu"
+    },
+    {
+        "id": 42,
+        "q": "Mikrokontroler SAM7 ze wzg. na swoją budowę modułową w swojej strukturze zawiera: CPU, pamięć wbudowaną, układy otoczenia CPU(układy systemowe), PMC-moduł dystrybucji zegara systemowego, układy peryferyjne np.: porty,sterowniki transmisji szeregowej oraz inne. Po Resecie układ ten wymaga programowej konfiguracji (Startup) zarówno otoczenia CPU jak i innych układów peryferyjnych wykorzystywanych w systemie:",
+        "ans": [
+            "Jest to konfiguracja pamięci wbudowanej dla aplikacji użytkownika",
+            "inaczej nagłówek programu umieszczony w module głównym main()",
+            "Jest to oprogramowanie wektora przerwań oraz resetu mikrokontrolera"
+        ],
+        "correct": "Jest to zbiór procedur inicjujących pracę mikrokontrolera przed wywołaniem modułu głównego main()"
+    },
+    {
+        "id": 43,
+        "q": "Funkcje systemowe w systemach wbudowanych wielowątkowych:",
+        "ans": [
+            "Przekazywanie parametrów do funkcji obudowującej wywołanie systemowe odbywa się poprzez rejestry ogólnego przeznaczenia procesora",
+            "Zapewniają sterowanie przepływem danych pomiędzy aplikacją a plikami umieszczonymi w pamięci rozszerzonej systemu, np. na karcie SD, na której zastosowano system plików FAT32",
+            "Wykorzystują przerwania, np. SWI do przekazywania sterowania pomiędzy aplikacją, a jądrem systemu"
+        ],
+        "correct": "Wszystkie odpowiedzi są prawidłowe"
+    },
+    {
+        "id": 44,
+        "q": "Jądro systemów czasu rzeczywistego stanowi swoiste spoiwo łączące cały system. Jego funkcje to:",
+        "ans": [
+            "Wywołania jądra są wywłaszczające, co powoduje blokadę/zatrzymanie aktualnie wykonywanych zadań",
+            "Wywołania jądra powoduje wykonywanie kodu w jądrze podczas np. komunikacji IPC lub podczas obsługi przerwań, timerów wyjątków, itp.",
+            "Programy mają do czynienia z jądrem za pomocą specjalnych procedur bibliotecznych, nazywanych \"wywołaniami jądra\" (kernel calls), które wykonują kod umieszczony w jądrze"
+        ],
+        "correct": "Wszystkie poprawne"
+    },
+    {
+        "id": 45,
+        "q": "Plik Konsolidacyjny tzw. Startup układu SAM7 zawiera 5 funkcjonalnych części, w tym:",
+        "ans": [
+            "Fragment do oprogramowania wektora przerwań, obowiązkowo FIQ, skoki do odpowiednich procedur przerwań",
+            "Fragment do oprogramowania wektora przerwań, obowiązkowo IRQ, inicjalizację procedur przerwań",
+            "Konfigurację zegara systemowego"
+        ],
+        "correct": "Alokacja pamięci na stosy dla poszczególnych trybów pracy procesora, inicjalizacja wskaźników dla stosów"
+    },
+    {
+        "id": 46,
+        "q": "Startup układu SAM7 (początek pracy), nie zawiera:",
+        "ans": [
+            "Alokacja miejsca na stosy oraz inicjalizacja wskaźników stosów dla wszystkich trybów pracy procesora",
+            "Oprogramowanie wektora resetu oraz wektorów przerwań",
+            "Oprogramowanie układów peryferyjnych procesora np. zegar, RST, watchdog itp."
+        ],
+        "correct": "Konfiguracja pamięci (SRAM, przemapowanie pamięci FLASH, wyczysczenie pamięci)"
+    },
+    {
+        "id": 47,
+        "q": "Standard USB:",
+        "ans": [
+            "Umożliwia dostarczenie napięcia zasilającego 12",
+            "Umożliwia dołączenie do 255 urządzeń do magistrali",
+            "Posiada 32 logiczne zakończenia potoków – end-pointy 0 –31"
+        ],
+        "correct": "Umożliwia transmisję danych w trybie izochronicznym"
+    },
+    {
+        "id": 48,
+        "q": "Procedura enumeracji związana z portem USB polega na:",
+        "ans": [
+            "Przydzieleniu przez host USB unikatowego identyfikatora transmisji podczas pierwszego podłączenia urządzenia do portu USB",
+            "Dołączenia nowego sterownika do aktywnego urządzenia USB i ponownej jego inicjalizacji",
+            "Konfiguruje nowe urządzenie ustalając: rodzaj transferu, kierunek transmisji danych (read, write, read-write), rozmiar przesyłanych pakietów"
+        ],
+        "correct": "Realizacji rozpoznania i podłączenia urządzenia do portu USB, podczas którego host na podstawie odczytanych z urządzenia deskryptorów konfiguruje urządzenie i instaluje jego sterownik"
+    },
+    {
+        "id": 49,
+        "q": "Do jednych z najważniejszych funkcji sterownika SPI należy: void SPI_Konfiguracja(pS_SPI pSpi, int tryb){pSpi->MR = tryb;}",
+        "ans": [
+            "Funkcja umożliwia konfigurację parametrów transmisji dla poszczególnych urządzeń. Parametrami wejściowymi są: wskaźnik do struktury S_SPI, numer konfigurowanego urządzenia lub konfiguracja tego urządzenia",
+            "Funkcja konfigurująca, uniwersalność funkcji umożliwia wykonanie każdej operacji związanej z ustawieniami głównych parametrów pracy, parametrów transmisji dla poszczególnych urządzeń oraz zmianę urządzenia, z którym przeprowadzana jest transmisja danych",
+            "Funkcja umożliwia zmianę urządzenia, z którym przeprowadzana jest transmisja danych. Parametrami wejściowymi są: wskaźnik do struktury S_SPI oraz tryb (master/slave)"
+        ],
+        "correct": "Funkcja konfigurująca główne parametry pracy układu SPI. Parametrami wejściowymi są: wskaźnik do struktury S_SPI oraz zmienna tryb, który zostanie wpisany do rejestru MR"
+    },
+    {
+        "id": 50,
+        "q": "Cechy interfejsu SPI:",
+        "ans": [
+            "Posiada dwa tryby transmisji: Mode 1(master-slave) Mode 2(slave-master)",
+            "Umożliwia zaadresowanie do 16 urządzeń zewnętrznych w trybie synchronicznym i asynchronicznym",
+            "Wymiana danych odbywa się w trybie transmisji półdupleksowej"
+        ],
+        "correct": "Wykorzystuje bity wyboru (chip select) do adresowania urządzeń zewnętrznych"
+    },
+    {
+        "id": 51,
+        "q": "Cechy interfejsu SPI:",
+        "ans": [
+            "Posiada dwa tryby transmisji: Mode 1 (master - slave) i Mode 2 (slave - master)",
+            "Umożliwia zaadresowanie do 16 urządzeń zewnętrznych w trybie synchronicznym i asynchronicznym",
+            "Wymiana danych odbywa się w trybie transmisji półdupleksowej"
+        ],
+        "correct": "Wykorzystuje bity wyboru (chip select) do adresowania urządzeń zewnętrznych"
+    },
+    {
+        "id": 52,
+        "q": "Inwersja priorytetów jako mechanizm ograniczający zjawisko zakleszczenia realizowana jest poprzez algorytm:",
+        "ans": [
+            "FCFS",
+            "S/F",
+            "RMS"
+        ],
+        "correct": "CSP"
+    },
+    {
+        "id": 53,
+        "q": "Programowanie Interfejsu SPI – transfer danych – wskaż poprawną budowę pętli warunkowej while, w której prawidłowo następuje odczyt lub wysyłanie danych:",
+        "ans": [
+            "while(!(SPI->SPI_SR S AT91C_SPI_RDRF));",
+            "żadna odpowiedź nie jest poprawna",
+            "while(!(SPI->SPI_SR S AT91C_SPI_TDRF ) ); receivedData=(uint16_t)(SPI->SPIR_RDR); - odczyt danych"
+        ],
+        "correct": "while(!(SPI->SPI_SR S AT91C_SPI_RDRF ) ); receivedData=(uint16_t)(SPI->SPIR_RDR); - odczyt danych"
+    },
+    {
+        "id": 54,
+        "q": "Programowanie Interfejsu SPI - wskaż poprawną konfigurację dla trybu 0, w której wyboru urządzenia, z którym chcemy wymieniać dane w trybie master - slave dokonujemy wpis do odpowiedniego (jakiego?) pola bitowego rejestru SPI_MR:",
+        "ans": [
+            "pPMC->PMC_PCER = 1 << AT91C_ID_SPI0; pSPI->SPI_CR = AT91C_SPI_SWRST | AT91C_SPI_SPIEN; pSPI->SPI_CR = AT91C_SPI_SPIEN; SPI->SPI_MR = AT91C_SPI_MSTR | AT91C_SPI_MODFDIS;",
+            "Nie ma poprawnej odpowiedzi",
+            "pPMC->PMC_PCER = 1 << AT91C_ID_SPI0; pSPI->SPI_CR = AT91C_SPI_SWRST | AT91C_SPI_SPIEN; pSPI->SPI_CR = AT91C_SPI_SPIEN; SPI->SPI_MR = AT91C_SPI_MSTR | AT91C_SPI_PS | AT91C_SPI_MODFDIS;"
+        ],
+        "correct": "pPMC->PMC_PCER = 1 << AT91C_ID_SPI0; pSPI->SPI_CR = AT91C_SPI_SWRST | AT91C_SPI_SPIEN; pSPI->SPI_CR = AT91C_SPI_SPIEN; SPI->SPI_MR = AT91C_SPI_MSTR | AT91C_SPI_MODFDIS | AT91C_SPI_PCS;"
+    },
+    {
+        "id": 55,
+        "q": "Cechy FreeRTOS:",
+        "ans": [
+            "Mechanizmy kolejkowania zaimplementowany w Planiście umożliwiające obsługę przerwań",
+            "Sterowniki urządzeń w warstwie HAL systemu zależne od platformy dotyczą wszystkich urządzeń peryferyjnych",
+            "Podstawową jednostką czasu jest tick (kwant), wynoszący w zależności od zegara zwykle 1-10ms"
+        ],
+        "correct": "Wymagane jest określenia dla zadań priorytetu z możliwością wywłaszczania zadania"
+    },
+    {
+        "id": 56,
+        "q": "Szeregowanie zadań nieokresowych realizowane jest przez poniższe algorytmy:",
+        "ans": [
+            "Ceiling Semaphore Protocol",
+            "Rate Monotonic Scheduling Algorithm"
+        ],
+        "correct": "Stack Stealing algorithms"
+    },
+    {
+        "id": 57,
+        "q": "Przykładem FreeRTOS jest RT Linux, cechą systemu jest:",
+        "ans": [
+            "Zadania RT komunikują się bezpośrednio z pominięciem mechanizmu IPC",
+            "System RT Linux obsługuje szybką obsługę przerwań, wszystkie przerwania przechwytywane są przez jądro",
+            "Moduły Linuxa, które mogłyby powodować problemy w czasie realizacji zadań krytycznych są separowane od jądra"
+        ],
+        "correct": "Zadania RT są implementowane jako moduły jądra podobne do typu modułu, którego Linux używa do sterowników, systemów plików itp."
+    },
+    {
+        "id": 58,
+        "q": "Algorytm RMS – Rate Monotonic Scheduling Algorithm:",
+        "ans": [
+            "wszystkie odpowiedzi są poprawne",
+            "posiada duży limit szeregowalności – wszystkie zadania będą wykonane na czas.",
+            "pozwala na szeregowanie zadań aperiodycznych –jest gwarantowane ich wykonanie na czas",
+            "cechuje się 100% szeregowalnością zadań - im bliższy deadline, tym wyższy priorytet;"
+        ],
+        "correct": "algorytm szeregowania bazujący na statycznych priorytetach, pierwsze zadania, które zostaną szeregowane posiadają krótszy czas wykonania – wyższy jego priorytet"
+    },
+    {
+        "id": 59,
+        "q": "System RTOS przewidziany do działania w urządzeniu opartym na mikrokontrolerze, musi spełniać szereg warunków:",
+        "ans": [
+            "wszelkie opóźnienia systemu operacyjnego są mierzone jak dla systemu Firm real-time systems (w dziesiątych częściach sekundy lub krótszych odstępach czasu).",
+            "reagować płynnie na zadania zależne od czasu i innych zdarzeń zachodzących w otoczeniu",
+            "zapewnia współbieżność tylko dla zadań RT"
+        ],
+        "correct": "wykorzystywać specyfikę architektury urządzenia, w tym pamięci wbudowanej na którym działa w odniesieniu do budowy sterowników urządzeń"
+    },
+    {
+        "id": 60,
+        "q": "Programowanie interfejsu USART – transfer danych – wskaż poprawną odpowiedź:",
+        "ans": [
+            "while((UCSRA & (1<<UDRE)) == 0); UDR=znak; // zapis danych",
+            "while((UCSRA & (1<<UDRE))); UDR=znak; // zapis danych",
+            "nie ma poprawnej odpowiedzi"
+        ],
+        "correct": "while((UCSRA & (1<<RXC)) == 0); Char a = UDR; // odczyt danych"
+    },
+    {
+        "id": 61,
+        "q": "Tryby uśpienia mikrokontrolera. Najszybszy sposób wybudzenia układu pracującego z zegarem zewnętrznym to:",
+        "ans": [
+            "SLEEP_MODE_EXT_STANDBY",
+            "SLEEP_MODE_IDLE",
+            "SLEEP_MODE_PWR_DOWN"
+        ],
+        "correct": "SLEEP_MODE_STANDBY"
+    },
+    {
+        "id": 62,
+        "q": "Organizacja bufora danych opiera się na kolejce FIFO. Kiedy następuje przepełnienie kolejki danych (brak",
+        "ans": [
+            "T - H = -1",
+            "T - H = 0",
+            "H - T > 0"
+        ],
+        "correct": "T=0 & H=Size"
+    },
+    {
+        "id": 63,
+        "q": "Planista Adaptacyjnego partycjonowania (Adaptive partitioning thread scheduler) został zaprojektowany aby rozwiązywać następujące problemy:",
+        "ans": [
+            "Bazując na statycznych priorytetach zapewnia szeregowalność (zadanie będzie wykonane na czas)",
+            "Bazując na dynamicznych priorytetach zapewnia szeregowalność (zadanie będzie wykonane na czas)",
+            "Minimalizuje czas w której wysokopriorytetowy wątek oczekuje, aż niskopriorytetowy wątek zwolni zasób"
+        ],
+        "correct": "Zapewnia gwarancję współdzielenia czasu procesora na wyspecyfikowanym minimalnym poziomie w czasie przeciążenia systemu"
+    },
+    {
+        "id": 64,
+        "q": "Przerwania są specyficzną odmianą wyjątku. Wszystkie dostępne wyjątki w rdzeniu",
+        "ans": [
+            "Dwupoziomowy system przerwań (współdzielonych) zapewnia poprzez maskowanie możliwość zmiany domyślnych priorytetów",
+            "Przerwania od urządzeń systemowych (timer PIT, port DBGU, … są uprzywilejowane i występują dla ID = 0",
+            "Przerwania (wyjątki) programowe i sprzętowe są obsługiwane bezpośrednio przez CPU",
+            "Przerwanie programowe, zwane także wyjątkiem, jest to przerwanie które jest spowodowane przez wywołanie instrukcji SWI w trybie supervisor"
+        ],
+        "correct": "Wyjątki IRQ oraz FIQ są zgłaszane przez urządzenia peryferyjne, aby mogły zaistnieć musi zostać wyzerowany bit 6 (FIQ) i/lub bit 7 (IRQ)"
+    },
+    {
+        "id": 65,
+        "q": "Konfiguracja przerwań od Timera PIT:",
+        "ans": [
+            "AIC_ICCR = AIC_ICCR_SYS",
+            "AIC_SMR0 = AIC_PRIOR_HIGHEST | AIC_SRCTYPE_INT_LEVEL_EDGE",
+            "AIC_IDCR = AIC_IDCR_SYS;"
+        ],
+        "correct": "AIC_SMR0 = (unsigned long) PIT_interrupt"
+    },
+    {
+        "id": 66,
+        "q": "Procedura przerwania od timera PIT, przy włączonych urządzeniach systemowych void PIT_interrupt():",
+        "ans": [
+            "Automatycznie kasuje flagę timera PIT",
+            "Ponieważ timer PIT jest timer-em systemowym automatycznie zeruje liczniki timera",
+            "Przekazuje informację o zakończeniu obsługi przerwania po sprawdzeniu flag od innych urządzeń systemowych"
+        ],
+        "correct": "Wymaga sprawdzenie, czy przerwanie pochodzi od timera PIT"
+    },
+    {
+        "id": 67,
+        "q": "Procedura przerwania od timera PIT void PIT_interrupt ():",
+        "ans": [
+            "Automatycznie kasuje flagę timera PITS w chwili rozpoczęcia procedury",
+            "Przekazuje informację o zakończeniu obsługi przerwania po sprawdzeniu flag od innych urządzeń systemowych",
+            "Ponieważ timer PIT jest timer-em systemowym automatycznie zeruje liczniki timera w chwili rozpoczęcia procedury"
+        ],
+        "correct": "Wymaga sprawdzenia czy przerwanie pochodzi od timera PIT"
+    },
+    {
+        "id": 68,
+        "q": "Programowanie timera PIT. Wskaż poprawną instrukcję przy programowej obsłudze timera PIT.",
+        "ans": [
+            "Aktywowanie timera PIT odbywa się następująco: PIT_MR=PIT_MR_PITIEN|)0xFFFFF&PIT_MR_PIV_MASK);",
+            "Zerowanie timera PIT realizujemy instrukcją: int x = PIT_PIVR;",
+            "Sprawdzenie flagi PITS odbywa się za pomocą instrukcji: if(PIT_PITS & 0x00000001) {};"
+        ],
+        "correct": "Wszystkie odpowiedzi są poprawne"
+    },
+    {
+        "id": 69,
+        "q": "Przełączanie wątków dla systemu wbudowanego na platformę AT91SA7 odbywa się:",
+        "ans": [
+            "W przerwaniu SW1 poprzez wywłaszczenie jądra systemu",
+            "W przerwaniu od timera PIT na końcu każdej epoki.",
+            "W przerwaniu SW1 poprzez przywrócenie sterowania do funkcji obsługującej wektor przerwań"
+        ],
+        "correct": "W przerwaniu od timera PIT z uwzględnieniem zadań szeregowanych oraz planowanego czasu wykonania bieżącego zadania"
+    },
+    {
+        "id": 70,
+        "q": "Pewność systemu jest miarą jego zdolności do nieprzerwanego poprawnego działania w pewnym przedziale czasowym. Może byc mierzona jako:",
+        "ans": [
+            "średni czas naprawy - MTTR",
+            "wszystkie odpowiedzi są poprawne",
+            "średni czas do awarii – MTTF"
+        ],
+        "correct": "średni czas pomiędzy awariami (MTTF)"
+    },
+    {
+        "id": 71,
+        "q": "Makrodefinicja *AT91C_PIOB_SODR = AT91C_PIO_PB23; wymaga:",
+        "ans": [
+            "definicji wskaźnika: typedef unsigned int AT91_REG;",
+            "definicji bitu #define AT91C_PIO_PA23 ((unsigned double int) 1 << 23)",
+            "definicji rejestru PIO_SODR: #define AT91C_PIOB_SODR ((AT91_REG *) 0xFFFFF600)"
+        ],
+        "correct": "definicji bitu #define AT91C_PIO_PB23 ((unsigned int) 1 << 23)"
+    },
+    {
+        "id": 72,
+        "q": "Makrodefinicja *AT91C_PIOB_SODR = AT91C_PIO_PB23; wymaga:",
+        "ans": [
+            "definicji bitu #define AT91C_PIO_PA23 ((unsigned int) 1 << 23)",
+            "definicji bitu #define AT91C_PIO_PB23 ((signed int) 1 << 23)",
+            "definicji bitu #define AT91C_PIO_PA23 ((signed int) 1 << 23)",
+            "definicji bitu #define AT91C_PIO_PA23 ((unsigned double int) 1 << 23)",
+            "definicji bitu #define AT91C_PIO_PB23 ((unsigned double int) 1 << 23)",
+            "definicji wskaźnika: typedef unsigned int AT91_REG;",
+            "definicji rejestru PIO_SODR: #define AT91C_PIOB_SODR ((AT91_REG *) 0xFFFFF600)",
+            "definicji rejestru PIO_SODR: #define AT91C_PIOB_SODR ((AT91_REG *) 0xFFFFF630)"
+        ],
+        "correct": "definicji bitu #define AT91C_PIO_PB23 ((unsigned int) 1 << 23)"
+    },
+    {
+        "id": 73,
+        "q": "Programowanie timera PIT. Wskaż poprawną instrukcję przy programowej obsłudze timera.",
+        "ans": [
+            "Sprawdzenie flagi PITS odbywa się za pomocą instrukcji: if(PIT_PITS & 0x00000001) {};",
+            "Zerowanie timera PIT: PIT_PIVR???",
+            "Aktywowanie timera PIT odbywa się następująco: PIT_MR=PIT_MR_PITIEN|(0xFFFFF&PIT_MR_PIV_MASK);",
+            "Aktywowanie timera PIT odbywa się następująco: PIT_MR=PIT_MR_PITEN|(0xFFFFF&PIT_MR_PIV_MASK);"
+        ],
+        "correct": "Wszystkie odpowiedzi są poprawne"
+    },
+    {
+        "id": 74,
+        "q": "Programowanie timera PIT. Wskaż poprawną instrukcję przy programowej obsłudze timera.",
+        "ans": [
+            "Sprawdzenie flagi PITS odbywa się za pomocą instrukcji: if(PIT_SR & 0x00000001) {};",
+            "Odczyt stanu licznika CPIV int a|=PIT_MR",
+            "Wszystkie odpowiedzi są poprawne"
+        ],
+        "correct": "Zerowanie timeraPIT realizujemy instrukcją: int x = PIT_PIVR"
+    },
+    {
+        "id": 75,
+        "q": "Procedura przerwania od timera PIT, przy włączonych urządzeniach systemowych void PIT_interrups()",
+        "ans": [
+            "automatycznie kasuje flagę timera PITS",
+            "ponieważ timer PIT jest timerem systemowym automatycznie zeruje liczniki timera",
+            "przekazuje informacje o zakończeniu obsługi przerwania po sprawdzeniu flag od innych urządzeń systemowych",
+            "Wymaga zdefiniowania wskaźnika do procedury przerwania AIC_SVR1 = (unsigned long) PIT_interrupt;"
+        ],
+        "correct": "wymaga sprawdzenia, czy przerwanie przechodzi od timera PIT"
+    },
+    {
+        "id": 76,
+        "q": "Tryb pracy Abort procesora ARM wykorzystywany jest w przypadku, gdy:",
+        "ans": [
+            "procesor wykona operację zapisu rejestru CPSR, pracując w trybie USER",
+            "zostanie zgłoszone przerwanie od urządzeń systemowych",
+            "procesor rozpocznie wykonywanie nieznanego rozkazu"
+        ],
+        "correct": "podczas wystąpienia wyjątku związanego z dostępem do pamięci"
+    },
+    {
+        "id": 77,
+        "q": "Tryb pracy Data Abort procesora ARM wykorzystywany jest w przypadku, gdy:",
+        "ans": [
+            "zostanie zgłoszone przerwanie",
+            "procesor rozpocznie wykonywanie nieznanego rozkazu",
+            "procesor wykona operację zapisu rejestru CPSR pracując w trybie User"
+        ],
+        "correct": "podczas wystąpienia wyjątku związanego z dostępem do pamięci"
+    },
+    {
+        "id": 78,
+        "q": "Tryby pracy procesora ARM, w którym obsługiwane są przerwania:",
+        "ans": [
+            "SUPERVISOR, USER, SYSTEM",
+            "USER, SYSTEM, ABORT",
+            "SYSTEM, IRQ, FIQ"
+        ],
+        "correct": "SWI, IRQ, FIQ"
+    },
+    {
+        "id": 79,
+        "q": "Tryby pracy procesora ARM, w którym wykonywany jest program główny, to:",
+        "ans": [
+            "USER, SYSTEM, ABORT",
+            "USER, IRQ, FIQ",
+            "SYSTEM, IRQ, FIQ"
+        ],
+        "correct": "SUPERVISOR, USER, SYSTEM"
+    },
+    {
+        "id": 80,
+        "q": "Sterownik przerwań AIC układu SAM7:",
+        "ans": [
+            "Obsługuje przerwania niemaskowalne do których należą przerwania o ID=1",
+            "Obsługuje przerwania SWI, IRQ i FIQ",
+            "Służy do synchronizacji zadań synchronicznych i asynchronicznych zgłaszanych przez układy peryferyjne"
+        ],
+        "correct": "Obsługuje zgłoszenia żądania przerwania od wewnętrznych układów peryferyjnych generując sygnał IRQ lub FIQ dla jednostki CPU (ARM7)"
+    },
+    {
+        "id": 81,
+        "q": "Sterownik przerwań AIC(jak na rys.) posiada następujące cechy:",
+        "ans": [
+            "W sterowniku AIC nie występują przerwania współdzielne",
+            "Przerwania skierowane tylko do kolejki FIQ są obsługiwane z 9 poziomowym priorytetem",
+            "Przerwanie o numerze 1 (FIQ) jest zawsze przerwaniem typu FIQ"
+        ],
+        "correct": "Zapewnia maskowanie (konfigurację) dowolnego przerwania obsługiwanego przez AIC"
+    },
+    {
+        "id": 82,
+        "q": "Sterownik przerwań AIC układu SAM7:",
+        "ans": [
+            "W sterowniku AIC nie występują przerwania współdzielne",
+            "Przerwania skierowane tylko do kolejki FIQ są obsługiwane z 9 poziomowym priorytetem",
+            "Zapewnia maskowanie (konfigurację) dowolnego przerwania obsługiwanego przez AIC",
+            "Przerwanie o numerze 1 (FIQ) jest zawsze przerwaniem typu FIQ",
+            "Przerwanie o numerze 1 jest zawsze przerwaniem typu SYS",
+            "Przerwanie o numerze 0 (SYS) jest zawsze przerwaniem typu FIQ",
+            "Obsługuje przerwania IRQ i FIQ. Nie obsługuje SWI;",
+            "Może wyprowadzić procesor ze stanu uśpienia (idle mode)",
+            "Obsługuje przerwania zewnętrzne wyzwalane 4 rodzajami sygnałów: zboczami narastającymi i opadającymi, poziomem logicznym, zmianą poziomu logicznego",
+            "Posiada interfejs użytkownika złożony z grupy rejestrów specjalnych poprzez które następuje nawiązanie pomiędzy źródłem przerwania a jego procedurą",
+            "Sterownik przerwań obsługuje 32 przerwania od flag układów peryferyjnych oraz 32 przerwania od linii portu",
+            "Dla kolejki FIQ posiada 8 priorytetów przerwań",
+            "Dla kolejki FIQ posiada 7 priorytetów przerwań"
+        ],
+        "correct": "Zapewnia maskowanie (konfigurację) dowolnego przerwania sprzętowego zgłoszonego przez układy peryferyjne lub linie w porcie"
+    },
+    {
+        "id": 83,
+        "q": "Cechy sterownika przerwań dla rodziny at91sam7:",
+        "ans": [
+            "Przerwania mogą zostać wykorzystane do wyprowadzenia procesora ze stanu uśpienia",
+            "Przerwania o numerach 2-3 (PID2-PID31) mogą zostać dołączone do urządzeń peryferyjnych lub portów I/O",
+            "Przerwanie o numerze 0 (FIQ) jest zawsze przerwaniem typu FIQ"
+        ],
+        "correct": "Wszystkie odpowiedzi są poprawne"
+    },
+    {
+        "id": 84,
+        "q": "Układ sterownika przerwań AIC, którego schemat blokowy przedstawiono na rys. posiada następujące cechy:",
+        "ans": [
+            "Nie występują przerwania współdzielone.",
+            "Kolejka FIQ zarezerwowana jest wyłącznie dla urządzeń systemowych o ID=1",
+            "Sterownik przerwań obsługuje 32 przerwania od flag układów peryferyjnych oraz 32 przerwania od linii portu"
+        ],
+        "correct": "Zapewnia maskowanie (konfigurację) dowolnego przerwania sprzętowego zgłoszonego przez układy peryferyjne lub linie w porcie."
+    },
+    {
+        "id": 85,
+        "q": "Jednostka centralna ARM 7 zbudowana jest:",
+        "ans": [
+            "Z dwóch buforów magistrali adresowej i danych. Podwójny bufor magistrali adresowej umożliwiający schemat dostępu do pamięci _Read-Modify-Write_",
+            "Posiada równoległą mnożarkę 32x32 wykonującą operacje na liczbach U2 oraz rejestr skalujący umożliwiający wykonywanie operacji z akumulacją",
+            "Jednostki stałoprzecinkowej ALU oraz zmiennoprzecinkowej FPU"
+        ],
+        "correct": "Z bloku 31 rejestrów ogólnego przeznaczenia, rejestru stanu CPSR i 6 rejestrów pomocniczych SPSR dla wyjątków obsługiwanych przez rdzeń"
+    },
+    {
+        "id": 86,
+        "q": "Jednostka centralna ARM 7 jest zbudowana z układów realizujących mikrooperacje arytmetyczne i logiczne, rejestrów ogólnego przeznaczenia, rejestrów stanu, układu sterującego oraz buforów magistrali adresowej i danych w tym:",
+        "ans": [
+            "Posiada rejestr stanu CPSR i 6 rejestrów pomocniczych SPSR dla wyjątków obsługiwanych przez rdzeń. Rejestry SPSR nie są dostępne w trybie USER",
+            "Posiada równoległą mnożarkę 32x32 wykonującą operacje na liczbach U2",
+            "Podwójny bufor magistrali adresowej umożliwiający schemat dostępu do pamięci Read-Modify-Write"
+        ],
+        "correct": "Rejestry ogólnego przeznaczenia podzielone są na dwie grupy po 16 rejestrów od R0 do R15, w których R15 pełni funkcje PC a R14 funkcję LR"
+    },
+    {
+        "id": 87,
+        "q": "Na podstawie wartości jakiego rejestru możliwe jest identyfikowanie która z aktywnych linii I/O PIOA zmieniła stan wywołując obsługę procedury obsługi przerwania której źródłem jest PIOA?",
+        "ans": [
+            "PIOA_IMR",
+            "PIOA_IDR",
+            "PIOA_IER"
+        ],
+        "correct": "PIOA_ISR"
+    },
+    {
+        "id": 88,
+        "q": "W jaki sposób możliwe jest dokonanie zmiany trybu dostępu do bitu 11 rejestru PIOA_ODSR z read-write na red only?",
+        "ans": [
+            "PIOA_OWSR=1<<11;",
+            "PIOA_OWER=1<<11;"
+        ],
+        "correct": "PIOA_OWDR=1<<11;"
+    },
+    {
+        "id": 89,
+        "q": "Rejestr statusowy CPSR (Current Program Status Register) procesora ARM:",
+        "ans": [
+            "umożliwia zgłoszenie wyjątku Abort",
+            "Zawiera informacje o bieżącym trybie pracy Thumb/ARM",
+            "umożliwia zgłoszenie wyjątku UNDEF"
+        ],
+        "correct": "wszystkie odpowiedzi są poprawne"
+    },
+    {
+        "id": 90,
+        "q": "Cechy portu diagnostycznego DBGU (DeBuG Unit) – wskaż niepoprawną odpowiedź:",
+        "ans": [
+            "Analiza poprawności odebranych ramek",
+            "Możliwość zgłaszania przerwań systemowych współdzielonych (PIT, RTT, WDT, DMA, PMC, RSTC, MC)",
+            "Sygnalizacja przepełnionego bufora TxD lub RxD"
+        ],
+        "correct": "Synchroniczna transmisja danych zgodna ze standardem RS232"
+    },
+    {
+        "id": 91,
+        "q": "Do urządzeń systemowych w AT91SAM7 NIE zaliczamy:",
+        "ans": [
+            "Timery: PWM, TC0",
+            "Sterownik przerwań AIC",
+            "Sterowniki DMA PMC"
+        ],
+        "correct": "Moduł zarządzania pamięci MMU"
+    },
+    {
+        "id": 92,
+        "q": "Do urządzeń systemowych w AT91SAM7 zaliczamy",
+        "ans": [],
+        "correct": "Sterownik DMC, PMC"
+    },
+    {
+        "id": 93,
+        "q": "Przestrzeń adresowa przyporządkowana układom portów mikrokontrolera rodziny SAM7:",
+        "ans": [
+            "Znaduje się w górnej przestrzeni adresowej układu SAM7, od adresu 0x1000 000 do której mamy dostęp bezpośredni",
+            "Znajduje się w dolnej przestrzeni adresowej układu SAM7, do której mamy dostęp z wykorzystaniem adresów bazowych",
+            "ZNajduje się w przestrzeni zarezerwowanej dla sterowników urządzeń we/wy (przyporządkowanej CPU) ARM7"
+        ],
+        "correct": "Znajduje się w górnej przestrzeni adresowej układu SAM7 od adresu 0xF000 000 do której mamy dostęp bezpośredni"
+    },
+    {
+        "id": 94,
+        "q": "Dostęp do urządzeń zewnętrznych uzyskujemy poprzez rejestry specjalne. Który tryb dotyczy dostępu z wykorzystaniem adresu bazowego",
+        "ans": [
+            "Adres bazowy jest adresem fizycznym początku przestrzeni adresowej układów we/wy\r\n\t\t\tpPioSodrRegister = (uint32_t*) 0xF0000000;*pPioSodrRegister = (1<<23);",
+            "Adresem bazowym jest adres fizyczny rejestru w górnej części przestrzeni adresowej zarezerwowanej\r\n\t\t\tdla układów we/wy pPioSodrRegister = (uint32_t*) 0xFFFFF630;*pPioSodrRegister = (1<<23);",
+            "Adres bazowy jest adresem początku segmentu pamięci sterowników urządzeń odwzorowanej\r\n\t\t\twewnętrznej pamięci RAM pPioSodrRegister = (uint32_t*) 0x00200000;*pPioSodrRegister = (1<<23);"
+        ],
+        "correct": "Adres bazowy jest adresem fizycznym pierwszego rejestru specjalnego umieszczonego w przestrzeni\r\n\t\t\tadresowej zarezerwowanej dla danego układu we/wy #define AT91C_BASE_PI0B ((AT91PS_PI0)\r\n\t\t\t0xFFFFF600)AT91C_BASE_PIOA->PIO_SODR = 0xFF;"
+    },
+    {
+        "id": 95,
+        "q": "Zgodnie z algorytmem obsługi timerów, w przypadku zdarzenia Input Capture (przechwycenie wartości) należy sprawdzić:",
+        "ans": [
+            "Flagę TOVx w rejestrze TIFR",
+            "Flagę OCFx w rejestrze TIFR",
+            "Flagę TIFR w rejestrze ICFx"
+        ],
+        "correct": "Flagę ICFx w rejestrze TIFR"
+    },
+    {
+        "id": 96,
+        "q": "W procedurze obsługi przerwania (ISR) po sprawdzeniu i obsłużeniu flagi należy:",
+        "ans": [
+            "Ustawić flagę na 0",
+            "Zignorować flagę",
+            "Przenieść flagę do innego rejestru"
+        ],
+        "correct": "Wyczyścić flagę (wpisać 1 do bitu)"
+    },
+    {
+        "id": 97,
+        "q": "Która flaga w rejestrze TIFR sygnalizuje zdarzenie Compare Match (spełniony warunek porównania)?",
+        "ans": [
+            "TOVx (Timer Overflow Flag)",
+            "ICFx (Input Capture Flag)",
+            "TCNTx (Timer Counter Flag)"
+        ],
+        "correct": "OCFx (Output Compare Flag)"
+    },
+    {
+        "id": 98,
+        "q": "SCR charakteryzuje się tym, że:",
+        "ans": [
+            "Poprawność wyniku zależy tylko od logiki programu",
+            "Zawsze wykonuje zadania tak szybko jak to możliwe",
+            "Nie wymaga gwarancji czasowych"
+        ],
+        "correct": "Poprawność wyniku zależy nie tylko od logiki, ale też od czasu jego osiągnięcia"
+    },
+    {
+        "id": 99,
+        "q": "Która z właściwości NIE jest charakterystyczna dla systemów czasu rzeczywistego?",
+        "ans": [
+            "Ciągłość działania - system pracuje nieprzerwanie",
+            "Zależność od otoczenia - działanie uzależnione od bodźców zewnętrznych",
+            "Współbieżność - równoczesna obsługa wielu bodźców"
+        ],
+        "correct": "Pamięć wirtualna - wymagana dla wszystkich zadań"
+    },
+    {
+        "id": 100,
+        "q": "System Firm Real-Time charakteryzuje się:",
+        "ans": [
+            "Gwarantowanymi terminami dla wszystkich zadań",
+            "Brakiem gwarancji czasowych",
+            "Tylko miękkimi wymaganiami czasowymi"
+        ],
+        "correct": "Kombinacją twardych i miękkich wymagań czasowych"
+    },
+    {
+        "id": 101,
+        "q": "Różnica między 'real-time system' a 'system in real time' polega na:",
+        "ans": [
+            "Oba terminy oznaczają to samo",
+            "System in real time jest zawsze szybszy",
+            "Real-time system nie gwarantuje czasów"
+        ],
+        "correct": "Real-time system gwarantuje czas reakcji, system in real time to tylko pozorne wrażenie realności"
+    },
+    {
+        "id": 102,
+        "q": "Blok UDP w mikrokontrolerze SAM7 wymaga częstotliwości zegara:",
+        "ans": [
+            "24 MHz ±0.25%",
+            "72 MHz ±0.25%",
+            "96 MHz ±0.25%"
+        ],
+        "correct": "48 MHz ±0.25%"
+    },
+    {
+        "id": 103,
+        "q": "Który endpoint USB w SAM7 NIE obsługuje trybu dual-bank?",
+        "ans": [
+            "EP1",
+            "EP2",
+            "EP4"
+        ],
+        "correct": "EP0"
+    },
+    {
+        "id": 104,
+        "q": "Stan urządzenia USB 'Addressed' następuje po:",
+        "ans": [
+            "Podłączeniu urządzenia (Attached)",
+            "Włączeniu zasilania (Powered)",
+            "Zapisie do rejestru CNFG (SetConfiguration)"
+        ],
+        "correct": "Zapisie do rejestru FADEN (SetAddress)"
+    },
+    {
+        "id": 105,
+        "q": "Który typ transferu USB charakteryzuje się gwarantowanym pasmem i brakiem powtarzania?",
+        "ans": [
+            "Control",
+            "Bulk",
+            "Interrupt"
+        ],
+        "correct": "Isochronous"
+    },
+    {
+        "id": 106,
+        "q": "W transakcji USB typu Setup, host wysyła:",
+        "ans": [
+            "Token(IN) + Data0",
+            "Token(OUT) + Data1",
+            "Token(Setup) + Data1"
+        ],
+        "correct": "Token(Setup) + Data0"
+    },
+    {
+        "id": 107,
+        "q": "Rejestr GLB_STAT bloku UDP zawiera flagi:",
+        "ans": [
+            "EP0INT i EP1INT",
+            "RXSUP i RXRSM",
+            "SOFINT i ENDBUSRES"
+        ],
+        "correct": "FADEN i CNFG"
+    },
+    {
+        "id": 108,
+        "q": "W interfejsie SPI w trybie Master, linia NPCS0 jest:",
+        "ans": [
+            "Wejściem",
+            "Dwukierunkowa",
+            "Nie używana"
+        ],
+        "correct": "Wyjściem"
+    },
+    {
+        "id": 109,
+        "q": "W interfejsie SPI w trybie Slave, linia NPCS0 jest:",
+        "ans": [
+            "Wyjściem",
+            "Dwukierunkowa",
+            "Nie używana"
+        ],
+        "correct": "Wejściem"
+    },
+    {
+        "id": 110,
+        "q": "Prędkość transmisji SPI oblicza się według wzoru:",
+        "ans": [
+            "f_SPI = MCK * SCBR",
+            "f_SPI = SCBR / MCK",
+            "f_SPI = MCK + SCBR"
+        ],
+        "correct": "f_SPI = MCK / SCBR"
+    },
+    {
+        "id": 111,
+        "q": "Przerwa czasowa DLYBS w SPI konfiguruje:",
+        "ans": [
+            "Opóźnienie między deaktywacją jednego slave a aktywacją drugiego",
+            "Opóźnienie między zakończeniem a rozpoczęciem transferu dla tego samego slave",
+            "Opóźnienie między bitami w transferze"
+        ],
+        "correct": "Opóźnienie między aktywacją slave a generowaniem zegara"
+    },
+    {
+        "id": 112,
+        "q": "Błąd OVRES w SPI oznacza:",
+        "ans": [
+            "Wykrycie innego mastera na magistrali",
+            "Błąd parzystości",
+            "Przepełnienie bufora nadawczego"
+        ],
+        "correct": "Nadpisanie odebranego znaku przed odczytaniem poprzedniego"
+    },
+    {
+        "id": 113,
+        "q": "W trybie dekodowania adresu (PCSDEC=1) w SPI można zaadresować:",
+        "ans": [
+            "Do 17 urządzeń slave",
+            "Do 14 urządzeń slave",
+            "Do 16 urządzeń slave"
+        ],
+        "correct": "Do 15 urządzeń slave"
+    },
+    {
+        "id": 114,
+        "q": "Rejestr CSR w SPI służy do konfiguracji:",
+        "ans": [
+            "Głównych parametrów pracy układu SPI",
+            "Rejestrów przerwań",
+            "Trybu master/slave"
+        ],
+        "correct": "Parametrów transmisji dla poszczególnych urządzeń slave"
+    },
+    {
+        "id": 115,
+        "q": "Główną wadą klasycznej architektury systemów RT jest:",
+        "ans": [
+            "Zbyt duża złożoność",
+            "Brak wsparcia dla wielu procesów",
+            "Wymaganie pamięci wirtualnej"
+        ],
+        "correct": "Brak ochrony pamięci"
+    },
+    {
+        "id": 116,
+        "q": "W architekturze monolitycznej:",
+        "ans": [
+            "Sterowniki znajdują się poza jądrem",
+            "Brak mechanizmów ochrony pamięci",
+            "Wszystkie aplikacje współdzielą pamięć"
+        ],
+        "correct": "Sterowniki znajdują się w przestrzeni jądra"
+    },
+    {
+        "id": 117,
+        "q": "Główną zaletą architektury mikrojądra jest:",
+        "ans": [
+            "Szybsze przełączanie kontekstu",
+            "Mniejsza ilość kopiowania danych",
+            "Brak potrzeby IPC"
+        ],
+        "correct": "Elastyczność i niezawodność"
+    },
+    {
+        "id": 118,
+        "q": "W systemie RT Linux, jądro Linuxa działa jako:",
+        "ans": [
+            "Wątek o najwyższym priorytecie",
+            "Osobny proces systemowy",
+            "Część jądra RT"
+        ],
+        "correct": "Wątek o najniższym priorytecie"
+    },
+    {
+        "id": 119,
+        "q": "Wadą architektury RT Linux jest:",
+        "ans": [
+            "Wolniejsze przełączanie kontekstu",
+            "Brak wsparcia dla zadań RT",
+            "Wymaganie pamięci wirtualnej"
+        ],
+        "correct": "Rozbudowany mechanizm komunikacji RT ↔ non-RT"
+    },
+    {
+        "id": 120,
+        "q": "Podstawowa jednostka czasu w FreeRTOS to:",
+        "ans": [
+            "Millisekunda (ms)",
+            "Mikrosekunda (μs)",
+            "Sekunda (s)"
+        ],
+        "correct": "Tick (zwykle 1-10ms)"
+    },
+    {
+        "id": 121,
+        "q": "FreeRTOS NIE oferuje:",
+        "ans": [
+            "Schedulera (wywłaszczającego lub niewywłaszczającego)",
+            "Mechanizmów kolejkowania",
+            "Semafory i mutexy"
+        ],
+        "correct": "Wsparcia dla sterowników urządzeń"
+    },
+    {
+        "id": 122,
+        "q": "Elementy zadania (Task) w FreeRTOS obejmują:",
+        "ans": [
+            "Tylko stos i priorytet",
+            "Tylko handler i priorytet",
+            "Stos, pamięć wirtualną i handler"
+        ],
+        "correct": "Stos, priorytet i handler"
+    },
+    {
+        "id": 123,
+        "q": "Funkcja xQueueSendFromISR służy do:",
+        "ans": [
+            "Odbierania danych z kolejki z poziomu przerwania",
+            "Tworzenia kolejki",
+            "Usuwania kolejki"
+        ],
+        "correct": "Wysyłania danych do kolejki z poziomu przerwania"
+    },
+    {
+        "id": 124,
+        "q": "Funkcja xSemaphoreGiveFromISR służy do:",
+        "ans": [
+            "Tworzenia semafora",
+            "Zablokowania semafora",
+            "Usunięcia semafora"
+        ],
+        "correct": "Zwolnienia semafora z poziomu przerwania"
+    },
+    {
+        "id": 125,
+        "q": "FreeRTOS jest kompilowany:",
+        "ans": [
+            "Osobno jako biblioteka",
+            "Tylko jako moduł jądra",
+            "Jako osobny proces"
+        ],
+        "correct": "Razem z aplikacjami"
+    },
+    {
+        "id": 126,
+        "q": "Proces jest identyfikowany przez:",
+        "ans": [
+            "TID (Thread ID)",
+            "UID (User ID)",
+            "GID (Group ID)"
+        ],
+        "correct": "PID (Process ID)"
+    },
+    {
+        "id": 127,
+        "q": "Zasoby wspólne dla procesu obejmują:",
+        "ans": [
+            "Tylko pamięć",
+            "Tylko otwarte pliki",
+            "Tylko identyfikatory"
+        ],
+        "correct": "Pamięć, otwarte pliki, identyfikatory i timery"
+    },
+    {
+        "id": 128,
+        "q": "Główna różnica między procesem a wątkiem polega na:",
+        "ans": [
+            "Wątek ma własną pamięć, proces współdzieli pamięć",
+            "Oba mają własną pamięć",
+            "Oba współdzielą pamięć"
+        ],
+        "correct": "Proces ma własną pamięć, wątek współdzieli pamięć"
+    },
+    {
+        "id": 129,
+        "q": "Przełączenie kontekstu między procesami jest:",
+        "ans": [
+            "Tanie (brak MMU)",
+            "Takie samo jak między wątkami",
+            "Nie jest możliwe"
+        ],
+        "correct": "Drogie (wymaga MMU)"
+    },
+    {
+        "id": 130,
+        "q": "Proces musi posiadać przynajmniej:",
+        "ans": [
+            "0 wątków",
+            "2 wątki",
+            "4 wątki"
+        ],
+        "correct": "1 wątek"
+    },
+    {
+        "id": 131,
+        "q": "Przerwania wewnętrzne pochodzą z:",
+        "ans": [
+            "Modułów komunikacyjnych",
+            "Portów INT",
+            "Urządzeń PCI"
+        ],
+        "correct": "Timerów (przepełnienie, zgodność)"
+    },
+    {
+        "id": 132,
+        "q": "Zaleta przerwań to:",
+        "ans": [
+            "Wolna obsługa zdarzeń ale sprzętowe wywłaszczanie wg priorytetów",
+            "Możliwość przerwań o tym samym priorytecie ale nie ma przerwań o tym samym priorytecie",
+            "Zmienne priorytety ale nie ma przerwań o tym samym priorytecie"
+        ],
+        "correct": "Szybka obsługa zdarzeń i sprzętowe wywłaszczanie wg priorytetów"
+    },
+    {
+        "id": 133,
+        "q": "Ryzyko asynchroniczności związane z przerwaniami obejmuje:",
+        "ans": [
+            "Tylko głodzenie programu z pętli głównej",
+            "Tylko blokowanie przerwań",
+            "Tylko pominięcie zdarzeń"
+        ],
+        "correct": "Głodzenie, blokowanie i pominięcie zdarzeń"
+    },
+    {
+        "id": 134,
+        "q": "W systemie bez wywłaszczania:",
+        "ans": [
+            "Zadania mogą być dowolnie długie",
+            "Wszystkie zadania wykonują się równolegle",
+            "Nie ma ograniczeń czasowych"
+        ],
+        "correct": "Zadania muszą być krótkie lub samodzielnie zwalniać procesor"
+    },
+    {
+        "id": 135,
+        "q": "Problem inwersji priorytetów występuje gdy:",
+        "ans": [
+            "Niski priorytet czeka na wysoki",
+            "Oba priorytety są równe",
+            "Brak priorytetów"
+        ],
+        "correct": "Wysoki priorytet czeka na niski"
+    },
+    {
+        "id": 136,
+        "q": "Rozwiązaniem problemu inwersji priorytetów jest:",
+        "ans": [
+            "Rate Monotonic Scheduling",
+            "First Come First Serve",
+            "Round Robin"
+        ],
+        "correct": "Ceiling Semaphore Protocol"
+    },
+    {
+        "id": 137,
+        "q": "Biblioteka Newlib dla systemów wbudowanych wymaga zaimplementowania:",
+        "ans": [
+            "Wszystkich funkcji standardowych",
+            "Tylko funkcji matematycznych",
+            "Tylko funkcji we/wy"
+        ],
+        "correct": "Minimalnego zestawu ISC (Syscalls)"
+    },
+    {
+        "id": 138,
+        "q": "W sekwencji uruchamiającej system SYS_start(), po PMC_QuickSetup() następuje:",
+        "ans": [
+            "SPI_Init()",
+            "PWM_Init()",
+            "SYS_IRQSetup()"
+        ],
+        "correct": "BOARD_Init()"
+    },
+    {
+        "id": 139,
+        "q": "Parametry wywołań systemowych (ISC) w architekturze ARM są przekazywane:",
+        "ans": [
+            "Przez stos",
+            "Przez pamięć globalną",
+            "Przez rejestry specjalne"
+        ],
+        "correct": "W rejestrach R0, R1, R2, R3, itd."
+    },
+    {
+        "id": 140,
+        "q": "Wywołanie systemowe 'bindresnum' służy do:",
+        "ans": [
+            "Otwarcia zasobu",
+            "Zamknięcia zasobu",
+            "Odczytu z zasobu"
+        ],
+        "correct": "Przypisania numeru do zasobu"
+    },
+    {
+        "id": 141,
+        "q": "Organizacja pamięci procesu w kolejności od początku to:",
+        "ans": [
+            "STACK → HEAP → BSS → DATA → TEXT",
+            "DATA → TEXT → BSS → HEAP → STACK",
+            "BSS → TEXT → DATA → HEAP → STACK"
+        ],
+        "correct": "TEXT → DATA → BSS → HEAP → STACK"
+    },
+    {
+        "id": 142,
+        "q": "Niebezpieczeństwo w organizacji pamięci występuje gdy:",
+        "ans": [
+            "HEAP i STACK są daleko od siebie",
+            "TEXT i DATA są obok siebie",
+            "BSS jest za duży"
+        ],
+        "correct": "HEAP i STACK się spotkają"
+    },
+    {
+        "id": 143,
+        "q": "Planista krótkoterminowy (CPU scheduler) wybiera:",
+        "ans": [
+            "Procesy z bufora i ładuje do pamięci",
+            "Procesy do zwolnienia z pamięci",
+            "Procesy do zawieszenia"
+        ],
+        "correct": "Proces z gotowych do wykonania i przydziela mu czas procesora"
+    },
+    {
+        "id": 144,
+        "q": "W algorytmie szeregowania RTOS zawsze stosuje się:",
+        "ans": [
+            "First Come First Serve + brak wywłaszczania",
+            "Round Robin + brak priorytetów",
+            "Shortest Job First + wywłaszczanie"
+        ],
+        "correct": "Priority Queue + preemption"
+    },
+    {
+        "id": 145,
+        "q": "Jaka jest właiwo poszczególnego endpointu: EP0 i EP3 w UDP?",
+        "ans": [
+            "Bulk, Interrupt, Isochronous",
+            "Control, Bulk, Isochronous",
+            "Bulk, Control, Isochronous"
+        ],
+        "correct": "Control, Bulk, Interrupt"
+    },
+    {
+        "id": 146,
+        "q": "Jaka jest właiwo poszczególnego endpointu: EP1, EP2, EP4, EP5 w UDP?",
+        "ans": [
+            "Control, Bulk, Isochronous",
+            "Control, Bulk, Interrupt",
+            "Bulk, Control, Isochronous"
+        ],
+        "correct": "Bulk, Interrupt, Isochronous"
+    },
+    {
+        "id": 147,
+        "q": "Który typ transferu USB charakteryzuje się przedstawionymi właściwościami: Dwukierunkowy, Gwarantowane, 8,16,32,64 bajtów, Automatycznie?",
+        "ans": [
+            "Isochronous",
+            "Interrupt",
+            "Bulk"
+        ],
+        "correct": "Control"
+    },
+    {
+        "id": 148,
+        "q": "Który typ transferu USB charakteryzuje się przedstawionymi właściwościami: Jednokierunkowy, Gwarantowane, 256 bajtów, Brak przetwarzania danych?",
+        "ans": [
+            "Control",
+            "Interrupt",
+            "Bulk"
+        ],
+        "correct": "Isochronous"
+    },
+    {
+        "id": 149,
+        "q": "Który typ transferu USB charakteryzuje się przedstawionymi właściwościami: Jednokierunkowy, Niegwarantowane, 8,16,32,64 bajtów?",
+        "ans": [
+            "Isochronous",
+            "Control",
+            "Interrupt"
+        ],
+        "correct": "Bulk"
+    },
+    {
+        "id": 150,
+        "q": "Szerokosc magistrali ARM7TDMI wynosi:",
+        "ans": [
+            "8 bitów",
+            "16 bitów",
+            "64 bitów"
+        ],
+        "correct": "32 bitów"
+    },
+    {
+        "id": 151,
+        "q": "Problem wyrównania dotyczy części mikroprocesorów (czyli także mikrokontrolerów) o szerokości słowa maszynowego większej niż:",
+        "ans": [
+            "4 bity",
+            "2 bity",
+            "16 bitów"
+        ],
+        "correct": "8 bitów"
+    },
+    {
+        "id": 152,
+        "q": "typowy sposób działania mikroprocesorów RISC to:",
+        "ans": [
+            "obliczenia prowadzone są wyłącznie na liczbach zawartych w pamięci",
+            "obliczenia prowadzone są wyłącznie na liczbach zawartych w rejestrach i pamięci",
+            "obliczenia prowadzone są wyłącznie na liczbach zawartych w pamięci"
+        ],
+        "correct": "obliczenia prowadzone są wyłącznie na liczbach zawartych w rejestrach"
+    },
+    {
+        "id": 153,
+        "q": "Wybierz wszystkie przerwania, które są obsługiwane w SAM7:",
+        "ans": [
+            "SWI, IRQ, FIQ, ABORT",
+            "SWI, IRQ, FIQ, DISTURB",
+            "SWI, IRQ, ABORT, DISTURB, CUT"
+        ],
+        "correct": "SWI, IRQ, FIQ, UNDEFINED, ABORT"
+    },
+    {
+        "id": 154,
+        "q": "Abort wystąpi gdy:",
+        "ans": [
+            "procesor wykona operację zapisu rejestru CPSR pracując w trybie User i zgłosi przerwanie",
+            "zostanie zgłoszone przerwanie od urządzenia systemowego lub programowego",
+            "podczas wystąpienia wyjątku związanego z dostępem do pamięci, ale wtedy nie moze wystąpić błąd w czasie realizacji dostępu do danych"
+        ],
+        "correct": "podczas wystąpienia wyjątku związanego z dostępem do pamięci, lub wystąpi błąd w czasie realizacji dostępu do danych"
+    },
+    {
+        "id": 155,
+        "q": "Jaka jest główna różnica między przerwaniami IRQ a FIQ?",
+        "ans": [
+            "IRQ ma wyższy priorytet niż FIQ",
+            "IRQ i FIQ mają ten sam priorytet",
+            "FIQ jest zawsze wyłączone w trybie User"
+        ],
+        "correct": "FIQ ma wyższy priorytet i może przerwać obsługę IRQ"
+    },
+    {
+        "id": 156,
+        "q": "Co oznacza architektura von Neumanna w kontekście SAM7TDMI?",
+        "ans": [
+            "Oddzielne magistrale dla pamięci danych i programu",
+            "Architektura dedykowana dla systemów operacyjnych",
+            "Brak możliwości zamieniania pamięci Flash i RAM"
+        ],
+        "correct": "Wspólna magistrala dla pamięci danych i programu"
+    },
+    {
+        "id": 157,
+        "q": "Jakie są reguły wyrównania dla zmiennych 32-bitowych w ARM7TDMI?",
+        "ans": [
+            "Dostęp z dowolnego adresu bez ograniczeń",
+            "Dostęp z adresów parzystych",
+            "Dostęp tylko z adresów podzielnych przez 8"
+        ],
+        "correct": "Dostęp z adresów podzielnych przez 4"
+    },
+    {
+        "id": 158,
+        "q": "Jaka konwencja endianności jest stosowana w mikrokontrolerach SAM7?",
+        "ans": [
+            "Big-endian",
+            "Obie niezależnie od konfiguracji",
+            "Zależy od wersji SAM7"
+        ],
+        "correct": "Little-endian"
+    },
+    {
+        "id": 159,
+        "q": "Jakie jest przesunięcie adresu w rejestrze PC w trybie ARM?",
+        "ans": [
+            "Adres bieżącej instrukcji",
+            "Adres bieżącej instrukcji + 4 bajty",
+            "Adres bieżącej instrukcji + 2 bajty"
+        ],
+        "correct": "Adres bieżącej instrukcji + 8 bajtów"
+    },
+    {
+        "id": 160,
+        "q": "Która z opcji najlepiej opisuje znaczenie bitu T w rejestrze CPSR?",
+        "ans": [
+            "Włącza/wyłącza przerwania FIQ",
+            "Przechowuje flagę Zero",
+            "Wskazuje tryb pracy User/Supervisor"
+        ],
+        "correct": "Określa stan ARM (T=0) lub Thumb (T=1)"
+    },
+    {
+        "id": 161,
+        "q": "Jak rośnie stos w pamięci RAM mikrokontrolera SAM7?",
+        "ans": [
+            "Od niższych adresów w górę",
+            "W losowych kierunkach",
+            "Zawsze od adresu 0x00200000"
+        ],
+        "correct": "Od wyższych adresów w dół"
+    },
+    {
+        "id": 162,
+        "q": "Jaka jest główna różnica między wyjątkiem Abort a Undefined?",
+        "ans": [
+            "Undefined dotyczy błędów w dostępie do pamięci, Abort dotyczy nierozpoznanych instrukcji",
+            "Oba dotyczą błędów pamięci",
+            "Oba dotyczą nierozpoznanych instrukcji"
+        ],
+        "correct": "Abort dotyczy błędów w dostępie do pamięci, Undefined dotyczy nierozpoznanych instrukcji"
+    },
+    {
+        "id": 163,
+        "q": "Które rejestry mają przypisane stałe funkcje?",
+        "ans": [
+            "Tylko R13",
+            "Tylko R14 i R15",
+            "Żaden z nich nie ma przypisanej funkcji"
+        ],
+        "correct": "R13, R14, R15"
+    },
+    {
+        "id": 164,
+        "q": "Co się stanie, jeśli program działający w trybie User spróbuje zmienić bit I w rejestrze CPSR?",
+        "ans": [
+            "Operacja się powiedzie bez problemów",
+            "Bit zostanie zmieniony, ale przerwania nie będą obsługiwane",
+            "Nastąpi wyjątek Abort"
+        ],
+        "correct": "Operacja zostanie zignorowana - bit nie ulegnie zmianie"
+    },
+    {
+        "id": 165,
+        "q": "W którym trybie musi się zakończyć obsługa przerwania, niezależnie od tego, jakie tryby były używane w jej trakcie?",
+        "ans": [
+            "Trybie User",
+            "Trybie Supervisor",
+            "Trybie Thumb"
+        ],
+        "correct": "Trybie ARM"
+    },
+    {
+        "id": 166,
+        "q": "Jaka jest funkcja instrukcji SWI (Software Interrupt)?",
+        "ans": [
+            "Zarządzanie przerwaniami sprzętowymi",
+            "Wyłączanie przerwań zewnętrznych",
+            "Zmiana trybu pracy procesora bez prośby"
+        ],
+        "correct": "Przerwanie wywołane w programie do żądania zasobów od systemu"
+    },
+    {
+        "id": 167,
+        "q": "Które rejestry są zdublowane (osobne dla każdego trybu) w rdzeniu ARM7TDMI?",
+        "ans": [
+            "R0...R12",
+            "Tylko R15 (PC)",
+            "Wszystkie rejestry są zawsze takie same"
+        ],
+        "correct": "R13 (SP) i R14 (LR), oraz R8...R12 w trybie FIQ"
+    },
+    {
+        "id": 168,
+        "q": "Jaki jest adres wektora przerwania IRQ w mapie pamięci?",
+        "ans": [
+            "0x00000000",
+            "0x00000008",
+            "0x00000010"
+        ],
+        "correct": "0x00000018"
+    },
+    {
+        "id": 169,
+        "q": "Ile priorytetów mogą mieć linie przerwań w kontrolerze AIC (Advanced Interrupt Controller)?",
+        "ans": [
+            "2 priorytety (IRQ, FIQ)",
+            "4 priorytety",
+            "16 priorytetów"
+        ],
+        "correct": "8 priorytetów (0-7)"
+    },
+    {
+        "id": 170,
+        "q": "Co oznacza, że procesor ARM7TDMI pracuje w architekturze RISC?",
+        "ans": [
+            "Mało instrukcji, każda instrukcja wykonuje wiele operacji",
+            "Procesor posiada wiele specjalizowanych jednostek funkcyjnych",
+            "Procesor może pracować w trybie User lub Supervisor"
+        ],
+        "correct": "Obliczenia prowadzone wyłącznie na liczbach zawartych w rejestrach"
+    },
+    {
+        "id": 171,
+        "q": "Jakie flagi statusu obliczeń (CCF) znajdują się w rejestrze CPSR ARM7TDMI?",
+        "ans": [
+            "I, F, T, M",
+            "N, Z, C, F",
+            "V, I, T, Z"
+        ],
+        "correct": "N, Z, C, V"
+    },
+    {
+        "id": 172,
+        "q": "Jaka jest rola Memory Controller (MC) w mikrokontrolerach SAM7?",
+        "ans": [
+            "Kontrola przerwań od urządzeń peryferyjnych",
+            "Obsługa wywołań funkcji",
+            "Zarządzanie trybami ARM i Thumb"
+        ],
+        "correct": "Zarządzanie dostępem do pamięci RAM i Flash, zgłaszanie wyjątku Abort przy błędzie"
+    },
+    {
+        "id": 173,
+        "q": "Ile wyjątków systemowych (bez ingerencji użytkownika) posiada Cortex-M4?",
+        "ans": [
+            "8",
+            "32",
+            "240"
+        ],
+        "correct": "16"
+    },
+    {
+        "id": 174,
+        "q": "Mikrokontroler AT91SAM7 z rdzeniem ARM7?",
+        "ans": [
+            "RISC Harvard równoległy",
+            "RISC von Neumann równoległy",
+            "CISC Harvard równoległy"
+        ],
+        "correct": "RISC von Neumann szeregowy"
+    },
+    {
+        "id": 175,
+        "q": "Procesor ARM7 posiada następujące cechy?",
+        "ans": [
+            "Posiada 32-bit CPU typu RISC oraz model pamięci zgodny z architekturą Harvard",
+            "Pracuje w trybach ARM lub Thumb, w których rozkazy zakodowane są na 32 bitych, dostępna jest pełna lista rozkazów oraz mogą przyjmować większą liczbę parametrów",
+            "Wykonywanie programu odbywa się w pięciu krokach (5 stopniowym). Znaczy to tyle że podczas jednego cyklu zegarowego jednocześnie wykonywane są cztery czynności: wykonywanie bieżącej instrukcji, cykl pobrania rozkazu, dekodowanie rozkazu, wykonanie rozkazu, zwiększenie licznika rozkazów."
+        ],
+        "correct": "Obsługuje następujące wyjątki: IRQ, FIQ, ABORT, UNDEFINED, SWI, które są nadrzędne względem programu głównego"
+    },
+    {
+        "id": 176,
+        "q": "Moduł TWI procesorów ARM jest odpowiednikiem standardu opracowanego przez firmę Philips (firma Philips posiada patent na interfejs I2C). Cechy interfejsu SWI procesora ARM firmy ATMEL:",
+        "ans": [
+            "Transfery poszczególnych bajtów wyzwalane są przerwaniami",
+            "Automatyczne wykrywanie stanu zajętością magistrali oraz automatycznie przejście do trybu Slave w przypadku kolizji na magistrali (Arbitration-lost interrupt)",
+            "Transmisja danych master - slave z częstotliwością zegara do 400 kHz"
+        ],
+        "correct": "Wszystkie odpowiedzi są poprawne"
+    },
+    {
+        "id": 177,
+        "q": "I2C (TWI)",
+        "ans": [
+            "interfejs, o większej szybkości transmisji danych sięgającej kilka Mb/s",
+            "prosty, wiekowy, standardowy interfejs szeregowy, służący do komunikacji pomiędzy urządzeniem nadrzędnym, a peryferyjnym",
+            "uniwersalna magistrala szeregowa–\r\nport lub lokalny interfejs szeregowy opracowany przez firmy Microsoft,\r\nIntel, Compaq, IBM i DEC"
+        ],
+        "correct": "interfejs będący poprzednikiem innych współczesnych interfejsów szeregowych w tym CAN"
+    },
+    {
+        "id": 178,
+        "q": "EIA-232:",
+        "ans": [
+            "interfejs będący poprzednikiem innych współczesnych interfejsów szeregowych w tym CAN",
+            "interfejs, o większej szybkości transmisji danych sięgającej kilka Mb/s",
+            "uniwersalna magistrala szeregowa–\r\nport lub lokalny interfejs szeregowy opracowany przez firmy Microsoft,\r\nIntel, Compaq, IBM i DEC"
+        ],
+        "correct": "prosty, wiekowy, standardowy interfejs szeregowy, służący do komunikacji pomiędzy urządzeniem nadrzędnym, a peryferyjnym"
+    },
+    {
+        "id": 179,
+        "q": "SPI:",
+        "ans": [
+            "interfejs będący poprzednikiem innych współczesnych interfejsów szeregowych w tym CAN",
+            "prosty, wiekowy, standardowy interfejs szeregowy, służący do komunikacji pomiędzy urządzeniem nadrzędnym, a peryferyjnym",
+            "uniwersalna magistrala szeregowa–\r\nport lub lokalny interfejs szeregowy opracowany przez firmy Microsoft,\r\nIntel, Compaq, IBM i DEC"
+        ],
+        "correct": "interfejs, o większej szybkości transmisji danych sięgającej kilka Mb/s"
+    },
+    {
+        "id": 180,
+        "q": "USB:",
+        "ans": [
+            "interfejs będący poprzednikiem innych współczesnych interfejsów szeregowych w tym CAN",
+            "interfejs, o większej szybkości transmisji danych sięgającej kilka Mb/s",
+            "prosty, wiekowy, standardowy interfejs szeregowy, służący do komunikacji pomiędzy urządzeniem nadrzędnym, a peryferyjnym"
+        ],
+        "correct": "uniwersalna magistrala szeregowa–\r\nport lub lokalny interfejs szeregowy opracowany przez firmy Microsoft,\r\nIntel, Compaq, IBM i DEC"
+    },
+    {
+        "id": 181,
+        "q": "Dwa podstawowe typy komunikacji szeregowej dla UART:",
+        "ans": [
+            "równoległa i asynchroniczna",
+            "szeregowa i równoległa",
+            "szeregowa i synchroniczna"
+        ],
+        "correct": "asynchroniczna i synchroniczna"
+    },
+    {
+        "id": 182,
+        "q": "Cechą portu diagnostycznego DBGU (DeBuG Unit) NIE jest:",
+        "ans": [
+            "Analiza poprawności odebranych ramek",
+            "Możliwość zgłaszania przerwań systemowych współdzielonych",
+            "Asynchroniczna transmisja danych zgodna ze standardem EIA-232"
+        ],
+        "correct": "Maksymalna szybkość transmisji rzędu 1 MB/s"
+    },
+    {
+        "id": 183,
+        "q": "Cechami portu diagnostycznego DBGU (DeBuG Unit) są:",
+        "ans": [
+            "Asynchroniczna transmisja danych zgodna ze standardem I2C (TWI)"
+        ],
+        "correct": "Możliwość komunikacji z rdzeniem procesora COMMRx/COMMTx"
+    },
+    {
+        "id": 184,
+        "q": "Szybkość transmisji danych wyrażona jest wzorem:",
+        "ans": [
+            "Baud Rate = (16 x CD) / MCK",
+            "Baud Rate = RII / MCK",
+            "Baud Rate = MCK / (SCBR + 1)"
+        ],
+        "correct": "Baud Rate = MCK / (16 x CD)"
+    },
+    {
+        "id": 185,
+        "q": "FIFO (ang. First In, First Out), wskaz odpowiedź:",
+        "ans": [
+            "FIFO jest typem kolejki z priorytetami"
+        ],
+        "correct": "Dane do kolejki FIFO mogą być wpisywane przez kilka niezależnych aplikacji, wątków lub urządzeń"
+    },
+    {
+        "id": 186,
+        "q": "Cechy interfejsu TWI procesora ARM firmy ATMEL, wskaż odpowiedź:",
+        "ans": [
+            "Umożliwia dołączenie urządzeń zasilanych napięciem 5V"
+        ],
+        "correct": "Transmisja danych z częstotliwością zegara do 400 kHz"
+    },
+    {
+        "id": 187,
+        "q": "Cechy interfejsu TWI procesora ARM firmy ATMEL, wskaż odpowiedź:",
+        "ans": [
+            "Automatycznie przejście do trybu Master w przypadku kolizji na magistrali"
+        ],
+        "correct": "Przerwanie zgłaszane, gdy zostanie wykryty adres urządzenia w trybie Slave"
+    },
+    {
+        "id": 188,
+        "q": "Cechy interfejsu TWI procesora ARM firmy ATMEL, wskaż odpowiedź:",
+        "ans": [
+            "Zdefiniowane bity i pola bitowe znajdujące się w rejestrach struktury M_TWI"
+        ],
+        "correct": "Obsługa adresów 7 i 10-cio bitowych"
+    },
+    {
+        "id": 189,
+        "q": "Cechy interfejsu SPI to:",
+        "ans": [
+            "Mała szybkość transmisji (<6 Mbit/s)"
+        ],
+        "correct": "Karty pamięci z interfejsem szeregowym SD/SDHC/MMC."
+    },
+    {
+        "id": 190,
+        "q": "Cechy interfejsu SPI to:",
+        "ans": [
+            "Transfery danych od 4 do 8 bitów"
+        ],
+        "correct": "Duża szybkość transmisji (>12 Mbit/s)"
+    },
+    {
+        "id": 191,
+        "q": "Cechy modułu SPI w SAM7 jest: (składnia Surtela XD)",
+        "ans": [
+            "Obsługa transferów nie jest w trybie Master lub Slave",
+            "Bufor nadawczy, odbiorczy oraz bufor transceivera, programowalna polaryzacja i faza zegara",
+            "Jego transfer wynosi, w zależności od typu urządzenia 1.5 lub 12 Mbit/s"
+        ],
+        "correct": "Sygnał zerowania SE0 (single ended zero) - napięcie pary przewodów sygnałowych D+ i D- wprowadzone w stan 0 logicznego na 2,5 mikrosekundy"
+    },
+    {
+        "id": 192,
+        "q": "Mamy trzy typy pakietów potwierdzenia, różniące się wartością nagłówka PID:",
+        "ans": [
+            "PRESET"
+        ],
+        "correct": "STALL"
+    },
+    {
+        "id": 193,
+        "q": "Rodzaje transferu danych w USB to nie jest:",
+        "ans": [
+            "masowy (asynchroniczny)",
+            "izochroniczny (synchroniczny)",
+            "obsługi przerwania"
+        ],
+        "correct": "automatyczny (kontrolowany przez hosta)"
+    },
+    {
+        "id": 194,
+        "q": "Rodzaje transferu danych w USB to nie jest:",
+        "ans": [
+            "asynchroniczny",
+            "izochroniczny",
+            "synchroniczny",
+            "control"
+        ],
+        "correct": "destruktywny"
+    },
+    {
+        "id": 195,
+        "q": "Linie sygnałowe interfejsu SPI (MOSI, MISO, SCK, SS, NPCS) i ich zastosowanie – wskaż niepoprawną odpowiedź:",
+        "ans": [
+            "MOSI (Master Out Slave In) – przesyłanie danych od urządzenia nadrzędnego do podrzędnego",
+            "MISO (Master In Slave Out) – przesyłanie danych od urządzenia podrzędnego do nadrzędnego",
+            "SCK (Serial Clock) – przesyłanie sygnału zegarowego"
+        ],
+        "correct": "NPCS1, NPCS2, NPCS3 w trybie Slave służą jako wejścia wyboru urządzenia"
+    },
+    {
+        "id": 196,
+        "q": "Opis linii SS (NPCS0/NSS) w interfejsie SPI – wskaż niepoprawną odpowiedź:",
+        "ans": [
+            "W trybie Master służy do wyboru jednego z urządzeń Slave do komunikacji",
+            "W trybie Slave służy jako wejście wyboru urządzenia",
+            "Peripherial Chip Select / Slave Select – wybór urządzenia do transmisji"
+        ],
+        "correct": "W trybie Master służy wyłącznie do przesyłania sygnału zegarowego"
+    },
+    {
+        "id": 197,
+        "q": "Opis linii MOSI w interfejsie SPI to NIE jest:",
+        "ans": [
+            "Master Out Slave In – skrót nazwy linii",
+            "Przesyłanie danych od urządzenia nadrzędnego do podrzędnego",
+            "Linia danych wyjściowych z Master w kierunku Slave"
+        ],
+        "correct": "Przesyłanie danych od urządzenia podrzędnego do nadrzędnego"
+    },
+    {
+        "id": 198,
+        "q": "Opis linii MISO w interfejsie SPI to NIE jest:",
+        "ans": [
+            "Master In Slave Out – skrót nazwy linii",
+            "Przesyłanie danych od urządzenia podrzędnego do nadrzędnego",
+            "Linia danych wejściowych do Master z urządzenia Slave"
+        ],
+        "correct": "Przesyłanie sygnału zegarowego"
+    },
+    {
+        "id": 199,
+        "q": "Linia SCK w interfejsie SPI – wskaż niepoprawną odpowiedź:",
+        "ans": [
+            "Serial Clock – przesyłanie sygnału zegarowego",
+            "Synchronizacja transmisji między Master a Slave",
+            "Sterowanie taktowaniem transmisji szeregowej"
+        ],
+        "correct": "Wyboru jednego z urządzeń Slave do transmisji w trybie Master"
+    },
+    {
+        "id": 200,
+        "q": "Linie NPCS1, NPCS2, NPCS3 w interfejsie SPI to NIE jest:",
+        "ans": [
+            "Peripherial Chip Select – w trybie Master służą do wyboru Slave",
+            "Służą do wyboru jednego z urządzeń Slave do transmisji w trybie Master",
+            "Odpowiedniki funkcji wyboru urządzenia dla konfiguracji multi-slave"
+        ],
+        "correct": "W trybie Slave służą jako wejścia wyboru urządzenia"
+    },
+    {
+        "id": 201,
+        "q": "Co sygnalizuje stan „Attached” w bloku UDP układu SAM7?",
+        "ans": [
+            "Ustawienie bitu FADDEN w rejestrze GLB_STAT",
+            "Włączenie sygnału zegarowego do bloku UDP",
+            "Uaktywnienie nadajnika i odbiornika przez wyzerowanie bitu TXVDIS"
+        ],
+        "correct": "Podłączenie do magistrali i podciągnięcie linii DP do plusa zasilania"
+    },
+    {
+        "id": 202,
+        "q": "Który sygnał umożliwia przejście urządzenia USB do stanu „Default” w SAM7?",
+        "ans": [
+            "Odebranie żądania SET_CONFIGURATION",
+            "Po ustawieniu bitu FADDEN",
+            "Po skonfigurowaniu endpointów"
+        ],
+        "correct": "Po ustawieniu bitu ENDBUSRES w rejestrze ISR i obsłużeniu przerwania"
+    },
+    {
+        "id": 203,
+        "q": "Jakie działanie należy wykonać, aby uaktywnić endpoint 0 w stanie „Default” w bloku UDP układu SAM7?",
+        "ans": [
+            "Wyzerować bit TXVDIS w rejestrze TXVC",
+            "Ustawić bit FADDEN w rejestrze GLB_STAT",
+            "Wyzerować bit RXSUSP przez zapisanie rejestru ICR"
+        ],
+        "correct": "Ustawić bit EPEDS w rejestrze CSR[0]"
+    },
+    {
+        "id": 204,
+        "q": "Co należy zrobić, gdy urządzenie USB w SAM7 otrzyma żądanie SET_ADDRESS?",
+        "ans": [
+            "Uaktywnić endpoint 0 przez ustawienie bitu EPEDS",
+            "Wyzerować bit TXVDIS",
+            "Skonfigurować wszystkie endpointy"
+        ],
+        "correct": "Ustawić bit FADDEN w rejestrze GLB_STAT i wpisać adres do rejestru FADDR"
+    },
+    {
+        "id": 205,
+        "q": "Jakie zdarzenie powoduje przejście urządzenia do stanu „Configured” w bloku UDP układu SAM7?",
+        "ans": [
+            "Odebranie żądania GET_DESCRIPTOR",
+            "Podłączenie linii DP do zasilania",
+            "Ustawienie bitu ENDBUSRES w rejestrze ISR"
+        ],
+        "correct": "Odebranie żądania SET_CONFIGURATION od hosta"
+    },
+    {
+        "id": 206,
+        "q": "Który bit w rejestrze TXVC należy wyzerować, aby uaktywnić nadajnik i odbiornik w bloku UDP SAM7?",
+        "ans": [
+            "FADDEN",
+            "EPEDS",
+            "RXSUSP"
+        ],
+        "correct": "TXVDIS"
+    },
+    {
+        "id": 207,
+        "q": "Jak urządzenie przechodzi do stanu „Suspend” w bloku UDP układu SAM7?",
+        "ans": [
+            "Odebranie żądania SET_ADDRESS",
+            "Wyzerowanie bitu TXVDIS",
+            "Ustawienie bitu FADDEN"
+        ],
+        "correct": "Ustawienie bitu RXSUSP w rejestrze ISR"
+    },
+    {
+        "id": 208,
+        "q": "Co należy zrobić, gdy w rejestrze ISR zostanie ustawiony bit RXSUSP w bloku UDP SAM7?",
+        "ans": [
+            "Wyzerować bit TXVDIS",
+            "Ustawić bit EPEDS w rejestrze CSR[0]",
+            "Ustawić bit FADDEN w GLB_STAT"
+        ],
+        "correct": "Wyzerować bit RXSUSP przez zapisanie rejestru ICR"
+    },
+    {
+        "id": 209,
+        "q": "Za co odpowiada sterownik 1 poziomu (UDP) w mikrokontrolerze SAM7?",
+        "ans": [
+            "Obsługuje logikę protokołu USB wysokiego poziomu",
+            "Tworzy konfiguracje i deskryptory urządzenia USB",
+            "Implementuje stos USB klasy CDC"
+        ],
+        "correct": "Zarządza bezpośrednio blokiem UDP, rejestrami i przesyłaniem danych w sprzęcie"
+    },
+    {
+        "id": 210,
+        "q": "Jaki jest główny cel działania sterownika 2 poziomu (USB)?",
+        "ans": [
+            "Obsługa przerwań sprzętowych UDP",
+            "Wypełnianie rejestrów endpointów w bloku UDP",
+            "Synchronizacja fizycznej magistrali D+/D-"
+        ],
+        "correct": "Obsługa logiki protokołu USB, parsing żądań, zarządzanie konfiguracją i przekazywanie poleceń do sterownika UDP"
+    },
+    {
+        "id": 211,
+        "q": "Która warstwa sterownika konfiguruję deskryptory urządzenia USB?",
+        "ans": [
+            "Sterownik UDP (1 poziomu)",
+            "Sprzęt UDP (blok mikrokontrolera)",
+            "Host USB"
+        ],
+        "correct": "Sterownik USB (2 poziomu)"
+    },
+    {
+        "id": 212,
+        "q": "Jakie zadanie wykonuje sterownik UDP po odebraniu żądania od sterownika USB?",
+        "ans": [
+            "Przetwarza logikę protokołu USB",
+            "Generuje odpowiedź do hosta USB na poziomie aplikacji",
+            "Tworzy deskryptory konfiguracji"
+        ],
+        "correct": "Tłumaczy żądanie na działania sprzętowe (np. zapis do rejestrów UDP)"
+    },
+    {
+        "id": 213,
+        "q": "Która warstwa sterownika obsługuje zdarzenia takie jak podłączenie/odłączenie kabla USB czy zmiany adresu urządzenia?",
+        "ans": [
+            "Sterownik UDP (1 poziomu)",
+            "Warstwa aplikacji użytkownika",
+            "Sprzętowa linia magistrali USB"
+        ],
+        "correct": "Sterownik USB (2 poziomu)"
+    },
+    {
+        "id": 214,
+        "q": "Linie magistrali – wskaż niepoprawną odpowiedź:",
+        "ans": [
+            "MOSI – przesyłanie danych od urządzenia nadrzędnego do podrzędnego",
+            "MISO – przesyłanie danych od urządzenia podrzędnego do nadrzędnego",
+            "SCK – przesyłanie sygnału zegarowego"
+        ],
+        "correct": "SS – w trybie Slave służy do wyboru jednego z urządzeń Master do komunikacji"
+    },
+    {
+        "id": 215,
+        "q": "Linie magistrali SPI – wskaż niepoprawną odpowiedź:",
+        "ans": [
+            "NPCS1, NPCS2, NPCS3 (Peripheral Chip Select) – w trybie Master służą do wyboru jednego z urządzeń Slave do transmisji",
+            "SS (NPCS0/NSS) w trybie Slave służy jako wejście wyboru urządzenia",
+            "SS (NPCS0/NSS) w trybie Master służy do wyboru jednego z urządzeń Slave do komunikacji"
+        ],
+        "correct": "MISO – przesyłanie danych od urządzenia nadrzędnego do podrzędnego"
+    },
+    {
+        "id": 216,
+        "q": "Opisy linii magistrali SPI – wskaż niepoprawną odpowiedź:",
+        "ans": [
+            "SS (NPCS0/NSS) – Peripheral Chip Select/Slave Select",
+            "W trybie Master linia SS (NSS) służy do wyboru urządzenia Slave do komunikacji",
+            "NPCS0, NPCS1, NPCS2, NPCS3 – Peripheral Chip Select"
+        ],
+        "correct": "SCK – Slave Chip Clock"
+    },
+    {
+        "id": 217,
+        "q": "Linie NPCS – wskaż niepoprawną odpowiedź:",
+        "ans": [
+            "NPCS0 to inna nazwa dla SS (Slave Select)",
+            "W trybie Master NPCS1, NPCS2, NPCS3 służą do wyboru jednego z urządzeń Slave do transmisji",
+            "SS w trybie Slave służy jako wejście wyboru urządzenia"
+        ],
+        "correct": "W trybie Slave NPCS1, NPCS2, NPCS3 służą do wyboru urządzenia Master"
+    },
+    {
+        "id": 218,
+        "q": "Urządzenie typu Master:",
+        "ans": [
+            "Jest urządzeniem adresowanym",
+            "Transmitter",
+            "master nadaje żądaną daną z urządzenia slave-nadajnika"
+        ],
+        "correct": "Kontroluje linię SCL"
+    },
+    {
+        "id": 219,
+        "q": "Cechą Urządzenia typu Master NIE jest:",
+        "ans": [
+            "Ustawia SCL = 0 i generuje impulsy dla innych bitów danych",
+            "Generuje bity startu i stopu",
+            "Kontroluje (generuje) adresy innych urządzeń"
+        ],
+        "correct": "Jest urządzeniem adresowanym"
+    },
+    {
+        "id": 220,
+        "q": "Cechą Data Transfer nie jest:",
+        "ans": [
+            "Bity danych wysyłane są po bicie startu (S lu Sr)",
+            "Transmitowany jest pojedynczy bajt",
+            "Bajt = 8 bits + jeden acknowledge bit (ACK)"
+        ],
+        "correct": "Bit MSB (most significant bit) nadawany jako ostatni"
+    },
+    {
+        "id": 221,
+        "q": "Cechą Data Transfer nie jest:",
+        "ans": [
+            "Bit MSB (most significant bit) nadawany jako pierwszy",
+            "slave adres jest traktowany jako dana i Transmitowany jest pierwszy bajt",
+            "Podczas transferu, master jest nadajnikiem"
+        ],
+        "correct": "16 impulsów dla bitów danych są zakończone przez impuls dla bitu ack"
+    },
+    {
+        "id": 222,
+        "q": "Cechą Data Transfer nie jest:",
+        "ans": [
+            "Po ACK master przygotowuje się do generowania impulsów pod następny bajt",
+            "Po ACK slave jest w stanie HOLD SCL low -> master przechodzi do stanu oczekiwania",
+            "Bajt = 8 bits + jeden acknowledge bit (ACK)"
+        ],
+        "correct": "Transmitowany jest wiele bajtów asynchronicznie"
+    },
+    {
+        "id": 223,
+        "q": "Ramka w I2C:",
+        "ans": [
+            "Bit adresu (A) SDA 1→0 dla SCL = 1"
+        ],
+        "correct": "powtórzenie startu (Sr) start jest generowany zamiast stopu"
+    },
+    {
+        "id": 224,
+        "q": "Organizacja bufora danych opiera się na kolejce FIFO. Kiedy następuje przepełnienie kolejki danych:",
+        "ans": [
+            "H - T > 0",
+            "T - H = 0",
+            "T - H = -1"
+        ],
+        "correct": "T - H = 1"
+    },
+    {
+        "id": 225,
+        "q": "Cykl pracy sterownika PLC:",
+        "ans": [
+            "Faza komunikacji i testu nie mogą być pominięte przy autonomicznej pracy sterownika",
+            "Cykl fazy wykonawczej dotyczy operacji na danych na bieżąco czytanych z wejść sterownika (praca w czasie rzeczywistym)",
+            "Zatrzymanie pracy sterownika (Warunek STOP) wykonywany jest w fazie wykonania programu"
+        ],
+        "correct": "Posiada następujące fazy: odczyt wejść, wykonanie programu, zapis wyjść, testowanie i komunikacja"
+    },
+    {
+        "id": 226,
+        "q": "Fifo puste:",
+        "ans": [
+            "H - T > 0",
+            "T - H = -1",
+            "T - H = 1"
+        ],
+        "correct": "T - H = 0"
+    },
+    {
+        "id": 227,
+        "q": "CPSR to:",
+        "ans": [
+            "Current Program Signal Register",
+            "Current Program Strategy Register",
+            "Current Program System Register"
+        ],
+        "correct": "Current Program Status Register"
+    },
+    {
+        "id": 228,
+        "q": "Wyróżniono minimum 3 elementy systemu potrzebne do uzyskania wielowątkowości:",
+        "ans": [
+            "• procedura przechowywania kontekstu procesu"
+        ],
+        "correct": "• procedura szeregująca planisty"
+    },
+    {
+        "id": 229,
+        "q": "Obsługa wywołań systemowych w autorskim systemie wbudowanym dla układu SAM7TDMI – wskaż niepoprawną odpowiedź:",
+        "ans": [
+            "Wywołanie funkcji obudowującej",
+            "Przerwanie programowe SWI – przekazanie sterowania do systemu",
+            "Wybranie odpowiedniej funkcji systemowej z tabeli (dispatch table) w zależności od nr"
+        ],
+        "correct": "Wybranie deskryptora z tablicy zamkniętych deskryptorów"
+    },
+    {
+        "id": 230,
+        "q": "Obsługa wywołań systemowych w systemie wbudowanym dla SAM7TDMI odbywa się w kilku krokach. Wskaż niepoprawną odpowiedź:",
+        "ans": [
+            "Wybranie deskryptora z tablicy otwartych deskryptorów lub deskryptorów zainicjowanych",
+            "Wykonanie operacji za pomocą funkcji z wybranego deskryptora",
+            "Oddanie sterowania do programu"
+        ],
+        "correct": "Przerwanie sprzętowe IRQ – przekazanie sterowania do systemu"
+    },
+    {
+        "id": 231,
+        "q": "Wywołania systemowe w systemie wbudowanym dla SAM7TDMI to:",
+        "ans": [
+            "Funkcja obudowująca wykonuje bezpośrednio operację na sprzęcie, bez udziału systemu"
+        ],
+        "correct": "Deskryptor wybierany jest z tablicy otwartych deskryptorów lub deskryptorów zainicjowanych"
+    },
+    {
+        "id": 232,
+        "q": "Kroki obsługi wywołania systemowego w systemie wbudowanym dla SAM7TDMI to:",
+        "ans": [
+            "Przekazanie sterowania do systemu następuje przez przerwanie programowe SWI"
+        ],
+        "correct": "Wykonanie operacji za pomocą funkcji z wybranego deskryptora"
+    },
+    {
+        "id": 233,
+        "q": "System wbudowany dla mikrokontrolera SAM7TDMI, zawiera mikrojądro obejmujące (model systemu monolitycznego):",
+        "ans": [
+            "menagera pamięci wirtualnej"
+        ],
+        "correct": "system przerwań"
+    },
+    {
+        "id": 234,
+        "q": "Ograniczenia dla systemu wbudowanego dla mikrokontrolera SAM7TDMI to:",
+        "ans": [
+            "Brak dynamicznego planisty"
+        ],
+        "correct": "Brak systemu przerwań"
+    },
+    {
+        "id": 235,
+        "q": "Blok urządzeń systemowy (AT91C_ID_SYS) dysponuje jednym, wspólnym przerwaniem SYS (ang. shared interrupt) o numerze ID=1, które obejmuje następujące urządzenia:",
+        "ans": [
+            "wszystkie rejestry są 32-bitowe",
+            "nieograniczona lista wykonywanych rozkazów"
+        ],
+        "correct": "Sterownik pamięci MC"
+    },
+    {
+        "id": 236,
+        "q": "Architektura RISC to:",
+        "ans": [
+            "skomplikowane kody rozkazów -> trudniejsze dekodowanie rozkazów,",
+            "rozkazy wykonywane w jednym cyklu zegara"
+        ],
+        "correct": "operacje wykonywane na rejestrach (brak rozkazów operujących na pamięci – poza rozkazami LOAD i STORE)"
+    },
+    {
+        "id": 237,
+        "q": "Jak bardzo masz dosyc tego gowna w skali 1-10?",
+        "ans": [],
+        "correct": "11"
+    },
+    {
+        "id": 238,
+        "q": "Funkcje/pola dostępne dla każdego deskryptora jest to:",
+        "ans": [
+            "Zabicie",
+            "Przerwanie",
+            "Punkt rozpoczęcia"
+        ],
+        "correct": "Stan"
+    },
+    {
+        "id": 239,
+        "q": "Które z poniższych funkcji/pól mogą być dostępne dla deskryptora urządzenia?",
+        "ans": [
+            "Automatyczna aktualizacja systemu operacyjnego po otwarciu deskryptora"
+        ],
+        "correct": "Możliwość współdzielenia deskryptora przez wiele procesów"
+    },
+    {
+        "id": 240,
+        "q": "Ramka danych interfejsu zgodnego ze standardem EIA RS-232 może składać się z:",
+        "ans": [
+            "Podwojnego bita stopu i bitu ACK",
+            "Podwójnego bitu startu",
+            "Pojedynczego bita stopu i bitu ACK",
+            "10 bitów danych dla trybu 8N1"
+        ],
+        "correct": "8 bitów danych"
+    },
+    {
+        "id": 241,
+        "q": "Interfejs zgodny ze standardem EIA RS-232:",
+        "ans": [
+            "Umożliwia realizację transmisji równoległej",
+            "Umożliwia realizację transmisji w trybie synchronicznym w obu kierunkach jednocześnie (full-duplex)",
+            "Umożliwia obsługę kilku urządzeń podrzędnych",
+            "Umożliwia realizację transmisji różnicowej"
+        ],
+        "correct": "Umożliwia realizację transmisji w jednym kierunku w danym czasie (half-duplex)"
+    },
+    {
+        "id": 242,
+        "q": "Do jednych z najważniejszych funkcji sterownika SPI należy",
+        "ans": [
+            "Funkcja umożliwia konfigurację parametrów transmisji dla poszczególnych urządzeń. Parametrami wejściowymi są: wskaźnik do struktury S_SPI, numer konfigurowanego urządzenia lub konfiguracja tego urządzenia.",
+            "Funkcja konfigurująca głowne parametry pracy układu SPI. Parametrami wejściowymi są: wskaźnik do struktury S_SPI oraz zmienna tryb, który zostanie wpisany do rejestru MR.",
+            "Funkcja umożliwia zmianę urządzenia, z którym przeprowadzana jest transmisja danych. Parametrami wejściowymi są: wskaźnik do struktury S_SPI oraz tryb (master/slave)."
+        ],
+        "correct": "Funkcja konfigurująca, uniwersalność funkcji umożliwia wykonanie każdej operacji związanej z ustawieniami głównych parametrów pracy, parametrów transmisji dla poszczególnych urządzeń oraz zmianę urządzenia, z którym przeprowadzana jest transmisja danych."
+    },
+    {
+        "id": 243,
+        "q": "Schemat logiczny sterownika PLC jako rozwiązanie systemu wbudowanego:",
+        "ans": [
+            "Definiuje zasoby systemowe, zadania (ang. tasks), zmienne globalne, ścieżki dostępu, programy i bloki funkcji",
+            "Definiuje interfejsy komunikacyjne oraz interfejs użytkownika",
+            "Posiada budowę warstwową, w której występują: układy we i układy wy, markery, liczniki, timery oraz rejestry"
+        ],
+        "correct": "Posiada budowę warstwową, w której występują: jednostki ALU, sterowniki urządzeń we/wy, interpreter poleceń, interfejsy"
+    },
+    {
+        "id": 244,
+        "q": "Bit RDRF w rejestrze statusowym SPI:",
+        "ans": [
+            "Jeżeli bit jest równy 1 oznacza, że transfer przez SPI zakończył się. Jeżeli bit jest równy 0 oznacza, że transfer trwa",
+            "Jeżeli bit jest równy 1 oznacza, że blok SPI jest aktywny. Jeżeli bit jest równy 0 oznacza, że blok SPI jest zablokowany",
+            "Jeżeli bit jest równy 1 oznacza, że obydwa bufory DMA nadajnika są puste"
+        ],
+        "correct": "Jeżeli bit jest równy 1 oznacza, że odebrano znak. Odebrany znak można odczytać z rejestru RDR. Jeżeli bit jest równy 0 oznacza, że nie odebrano żadnego znaku"
+    },
+    {
+        "id": 245,
+        "q": "Bit TDRE w rejestrze statusowym SPI:",
+        "ans": [
+            "Jeżeli bit jest równy 1 oznacza, że wykryto aktywność innego urządzenia master na magistrali. Bit jest automatycznie zerowany po odczycie rejestru statusowego",
+            "Jeżeli bit jest równy 1 oznacza, że odebrany znak w rejestrze RDR został przynajmniej raz nadpisany nową wartością. Bit jest automatycznie zerowany po odczycie",
+            "Jeżeli bit jest równy 1 oznacza, że licznik danych pierwszego bufora DMA odbiornika osiągnął 0"
+        ],
+        "correct": "Jeżeli bit jest równy 1 oznacza, że znak z rejestru TDR został przeniesiony do rejestru przesuwnego i możliwe jest zapisanie nowego znaku do wysłania. Bit jest automatycznie zerowany po zapisaniu znaku"
+    },
+    {
+        "id": 246,
+        "q": "Bit MODF w rejestrze statusowym SPI:",
+        "ans": [
+            "Jeżeli bit jest równy 1 oznacza, że odebrano znak. Odebrany znak można odczytać z rejestru RDR",
+            "Jeżeli bit jest równy 1 oznacza, że obydwa bufory DMA odbiornika są pełne",
+            "Jeżeli bit jest równy 1 oznacza, że transfer DMA pierwszego bufora nadajnika osiągnął 0"
+        ],
+        "correct": "Jeżeli bit jest równy 1 oznacza, że wykryto aktywność innego urządzenia master na magistrali. Bit jest automatycznie zerowany po odczycie rejestru statusowego"
+    },
+    {
+        "id": 247,
+        "q": "Bit OVERS w rejestrze statusowym SPI:",
+        "ans": [
+            "Jeżeli bit jest równy 1 oznacza, że licznik danych pierwszego bufora DMA odbiornika osiągnął 0",
+            "Jeżeli bit jest równy 1 oznacza, że obydwa bufory DMA nadajnika są puste",
+            "Jeżeli bit jest równy 1 oznacza, że blok SPI jest aktywny"
+        ],
+        "correct": "Jeżeli bit jest równy 1 oznacza, że odebrany znak w rejestrze RDR został przynajmniej raz nadpisany nową wartością. Bit jest automatycznie zerowany po odczycie"
+    },
+    {
+        "id": 248,
+        "q": "Bit ENDRX w rejestrze statusowym SPI:",
+        "ans": [
+            "Jeżeli bit jest równy 1 oznacza, że obydwa bufory DMA odbiornika są pełne",
+            "Jeżeli bit jest równy 1 oznacza, że transfer przez SPI zakończył się",
+            "Jeżeli bit jest równy 1 oznacza, że wykryto narastające zbocze na wyprowadzeniu NSS"
+        ],
+        "correct": "Jeżeli bit jest równy 1 oznacza, że licznik danych pierwszego bufora DMA odbiornika osiągnął 0. Jeżeli bit ENDRX jest równy 0 oznacza, że transfer DMA pierwszego bufora trwa"
+    },
+    {
+        "id": 249,
+        "q": "Bit ENDTX w rejestrze statusowym SPI:",
+        "ans": [
+            "Jeżeli bit jest równy 1 oznacza, że odebrano znak",
+            "Jeżeli bit jest równy 1 oznacza, że obydwa bufory DMA odbiornika są pełne",
+            "Jeżeli bit jest równy 1 oznacza, że blok SPI jest zablokowany"
+        ],
+        "correct": "Jeżeli bit jest równy 1 oznacza, że licznik danych pierwszego bufora DMA nadajnika osiągnął 0. Jeżeli bit ENDTX jest równy 0 oznacza, że transfer DMA pierwszego bufora trwa"
+    },
+    {
+        "id": 250,
+        "q": "Rejestr IER w module SPI:",
+        "ans": [
+            "rejestr tylko do zapisu, zawiera te same bity co rejestr statusowy SR. Wpisanie 1 do odpowiedniego bitu powoduje zablokowanie przerwania z nim związanego",
+            "rejestr tylko do odczytu, zawiera te same bity co rejestr statusowy SR",
+            "rejestr tylko do zapisu"
+        ],
+        "correct": "rejestr tylko do zapisu, zawiera te same bity co rejestr statusowy SR. Wpisanie 1 do odpowiedniego bitu powoduje uaktywnienie przerwania z nim związanego. Wpisanie 0 nie powoduje żadnych efektów"
+    },
+    {
+        "id": 251,
+        "q": "Rejestr IDR w module SPI:",
+        "ans": [
+            "rejestr tylko do zapisu, zawiera te same bity co rejestr statusowy SR",
+            "rejestr tylko do odczytu, zawiera te same bity co rejestr statusowy SR",
+            "rejestr do zapisu i odczytu"
+        ],
+        "correct": "rejestr tylko do zapisu, zawiera te same bity co rejestr statusowy SR. Wpisanie 1 do odpowiedniego bitu powoduje zablokowanie przerwania z nim związanego. Wpisanie 0 nie powoduje żadnych efektów"
+    },
+    {
+        "id": 252,
+        "q": "Rejestr TDR w module SPI:",
+        "ans": [
+            "rejestry do zapisu i odczytu",
+            "rejestr tylko do odczytu oraz do usuwania danych z bufora",
+            "rejestr tylko do zapisu oraz do usuwania danych z bufora"
+        ],
+        "correct": "rejestr tylko do zapisu"
+    },
+    {
+        "id": 253,
+        "q": "Bit RXBUFF w rejestrze statusowym SPI:",
+        "ans": [
+            "Jeżeli bit jest równy 1 oznacza, że obydwa bufory DMA nadajnika są puste",
+            "Jeżeli bit jest równy 1 oznacza, że licznik danych pierwszego bufora DMA odbiornika osiągnął 0",
+            "Jeżeli bit jest równy 1 oznacza, że odebrano znak"
+        ],
+        "correct": "Jeżeli bit jest równy 1 oznacza, że obydwa bufory DMA odbiornika są pełne"
+    },
+    {
+        "id": 254,
+        "q": "Bit TXBUFE w rejestrze statusowym SPI:",
+        "ans": [
+            "Jeżeli bit jest równy 1 oznacza, że obydwa bufory DMA odbiornika są pełne. Stan ten sygnalizuje gotowość do odbioru danych z rejestru RDR; po odczycie danych z obu banków bit jest zerowany przez sprzęt",
+            "Jeżeli bit jest równy 1 oznacza, że licznik danych pierwszego bufora DMA nadajnika osiągnął 0. Flaga ta jest ustawiana po zakończeniu transmisji pierwszej połowy bufora i pozwala na przygotowanie drugiej części danych",
+            "Jeżeli bit jest równy 1 oznacza, że znak z rejestru TDR został przeniesiony do rejestru przesuwnego i transmisja bieżącego słowa jest w toku. Bit zeruje się po zakończeniu przesłania ostatniego bitu"
+        ],
+        "correct": "Jeżeli bit jest równy 1 oznacza, że obydwa bufory DMA nadajnika są puste"
+    },
+    {
+        "id": 255,
+        "q": "Bit NSSR w rejestrze statusowym SPI:",
+        "ans": [
+            "Jeżeli bit jest równy 1 oznacza, że wykryto aktywność innego urządzenia master na magistrali. W trybie slave wskazuje to na konflikt i wymaga wyzerowania bitu MODF w rejestrze SR oraz ewentualnego resetu bloku SPI",
+            "Jeżeli bit jest równy 1 oznacza, że transfer przez SPI zakończył się. Stan ten występuje gdy rejestr przesuwny jest pusty, ostatni bit został wysłany i nie ma już danych w TDR ani w buforach DMA nadajnika",
+            "Jeżeli bit jest równy 1 oznacza, że blok SPI jest aktywny. Wartość 0 oznacza, że blok jest w stanie uśpienia lub został wyłączony przez zapis bitu SPDIS w rejestrze CR"
+        ],
+        "correct": "Jeżeli bit jest równy 1 oznacza, że wykryto narastające zbocze na wyprowadzeniu NSS, jeżeli bit jest równy 0 – nie wykryto narastającego zbocza"
+    },
+    {
+        "id": 256,
+        "q": "Bit TXEMPTY w rejestrze statusowym SPI:",
+        "ans": [
+            "Jeżeli bit jest równy 1 oznacza, że obydwa bufory DMA nadajnika są puste. Flaga TXBUFE jest powiązana z tą informacją i pozwala na sprawdzenie gotowości do załadowania kolejnej porcji danych bez oczekiwania na zakończenie przesłania",
+            "Jeżeli bit jest równy 1 oznacza, że licznik danych pierwszego bufora DMA nadajnika osiągnął 0. W trybie dual-buffer pozwala to na wymianę wskaźnika i przygotowanie drugiego bufora przed zakończeniem transmisji pierwszego",
+            "Jeżeli bit jest równy 1 oznacza, że znak z rejestru TDR został przeniesiony do rejestru przesuwnego. Oznacza to, że można zapisać kolejny bajt do TDR bez nadpisania danych jeszcze nie wysłanych; bit TDRE w niektórych implementacjach pełni analogiczną funkcję"
+        ],
+        "correct": "Jeżeli bit jest równy 1 oznacza, że transfer przez SPI zakończył się. Jeżeli bit jest równy 0 oznacza, że transfer trwa"
+    },
+    {
+        "id": 257,
+        "q": "Bit SPIENS w rejestrze statusowym SPI:",
+        "ans": [
+            "Jeżeli bit jest równy 1 oznacza, że transfer przez SPI zakończył się. Odpowiada to sytuacji, gdy rejestr przesuwny zakończył wysyłanie i nie ma już danych do transmisji w TDR ani w buforach DMA",
+            "Jeżeli bit jest równy 1 oznacza, że wykryto aktywność innego urządzenia master na magistrali. W trybie slave ustawienie NSS przy włączonej detekcji MODF powoduje ustawienie bitu MODF w rejestrze SR",
+            "Jeżeli bit jest równy 1 oznacza, że obydwa bufory DMA odbiornika są pełne. W takim stanie należy jak najszybciej odczytać dane z RDR, aby uniknąć nadpisania przez kolejne odbierane słowa; bit RXBUFF odzwierciedla ten stan"
+        ],
+        "correct": "Jeżeli bit jest równy 1 oznacza, że blok SPI jest aktywny. Jeżeli bit jest równy 0 oznacza, że blok SPI jest zablokowany"
+    },
+    {
+        "id": 258,
+        "q": "Rejestr SR (Status Register) w module SPI:",
+        "ans": [
+            "rejestr tylko do zapisu, zawiera te same bity co rejestr statusowy SR. Służy do maskowania przerwań – wpisanie 1 do bitu odpowiadającego flagom w SR włącza generowanie przerwania przy ustawieniu tej flagi",
+            "rejestr do zapisu i odczytu, zawiera pola TD (znak do wysłania), PCS (wybór układu slave), LASTXFER (deaktywacja NPCS po transmisji). Każdy z rejestrów CSR0–CSR3 ma taką strukturę i jest używany w zależności od skonfigurowanego PCS",
+            "rejestr tylko do zapisu, zawiera bity SPIEN (włączenie bloku), SPDIS (wyłączenie bloku), SWRST (reset programowy), LASTXFER (zablokowanie slave po zakończeniu wysyłania bieżącego znaku). Zapis do CR nie jest odczytywalny"
+        ],
+        "correct": "rejestr tylko do odczytu, zawiera bity statusowe: RDRF, TDRE, MODF, OVERS, ENDRX, ENDTX, RXBUFF, TXBUFE, NSSR, TXEMPTY, SPIENS"
+    },
+    {
+        "id": 259,
+        "q": "Rejestry CSR0...CSR3 w module SPI:",
+        "ans": [
+            "rejestr tylko do odczytu, zawiera te same bity co rejestr statusowy SR. Odzwierciedla aktualny stan flag RDRF, TDRE, MODF, OVERS, ENDRX, ENDTX, RXBUFF, TXBUFE, NSSR, TXEMPTY oraz SPIENS bez możliwości ich modyfikacji",
+            "rejestr tylko do zapisu, zawiera te same bity co rejestr statusowy SR. Wpisanie 1 do odpowiedniego bitu powoduje uaktywnienie przerwania związanego z daną flagą; rejestr IER w układach z osobnym blokiem przerwań pełni analogiczną funkcję",
+            "rejestr tylko do zapisu, zawiera bity SPIEN (aktywacja bloku SPI), SPDIS (dezaktywacja bloku), SWRST (reset sprzętowy bloku SPI), LASTXFER (zablokowanie bieżącego slave po zakończeniu wysyłania). Odpowiada rejestrowi CR"
+        ],
+        "correct": "rejestry do zapisu i odczytu, zawierają pola TD (znak przeznaczony do wysłania), PCS (pole bitowe służy do wyboru układu slave do komunikacji), LASTXFER (ustawienie tego bitu podczas wysyłania znaku spowoduje deaktywację sygnału NPCS po zakończeniu transmisji)"
+    },
+    {
+        "id": 260,
+        "q": "Rejestr MR (Mode Register) w module SPI:",
+        "ans": [
+            "rejestr tylko do odczytu, zawiera bity statusowe. Odpowiada rejestrowi SR i informuje o stanie transmisji, zapełnieniu buforów, błędach oraz aktywności bloku SPI; odczyt nie wpływa na wartości flag",
+            "rejestr tylko do zapisu, zawiera te same bity co rejestr statusowy SR. Służy do zerowania flag przez zapis 1 do wybranego bitu (write-one-to-clear) lub do konfiguracji maski przerwań w zależności od implementacji",
+            "rejestr tylko do zapisu, zawiera pola TD (dane do wysłania), PCS (wybór slave), LASTXFER (deaktywacja NPCS po transmisji). Każdy zapis do rejestru CSR wybieranego przez PCS powoduje załadowanie danych do nadajnika"
+        ],
+        "correct": "rejestr do zapisu i odczytu, zawiera bity: MSTR (tryb master/slave), PS (wybór urządzenia), PCSDEC (tryb dekodowania adresów), MODFDIS (tryb detekcji aktywności innego master), LLB (tryb testowy), PCS (wybór układu slave), DLYBCS (opóźnienie pomiędzy deaktywacją i aktywacją urządzenia)"
+    },
+    {
+        "id": 261,
+        "q": "Rejestr CR (Control Register) w module SPI:",
+        "ans": [
+            "rejestr tylko do odczytu, zawiera te same bity co rejestr statusowy SR. Pozwala na odczyt aktualnego stanu flag bez ich modyfikacji; wartość odczytana odpowiada rejestrowi SR w danym cyklu taktowania",
+            "rejestr do zapisu i odczytu, zawiera pola TD (znak do wysłania), PCS (wybór układu slave), LASTXFER (deaktywacja NPCS po zakończeniu transmisji). Odpowiada strukturze rejestrów CSR0–CSR3 używanych do wysyłania danych",
+            "rejestr tylko do zapisu, zawiera te same bity co rejestr statusowy SR. Wpisanie 1 do odpowiedniego bitu powoduje zablokowanie przerwania związanego z daną flagą (rejestr maski przerwań); wpisanie 0 nie zmienia stanu"
+        ],
+        "correct": "rejestr tylko do zapisu, zawiera bity: SPIEN (aktywacja bloku SPI), SPDIS (dezaktywacja bloku SPI), SWRST (reset bloku SPI), LASTXFER (zablokowanie bieżącego urządzenia slave po zakończeniu wysyłania bieżącego znaku)"
+    },
+    {
+        "id": 262,
+        "q": "Rejestr FRM_NUM (Frame Number Register) w module UDP:",
+        "ans": [
+            "rejestr tylko do zapisu, zawiera te same bity co rejestr statusowy ISR. Służy do włączania lub wyłączania poszczególnych źródeł przerwań; wpisanie 1 do bitu odpowiadającego fladze w ISR odblokowuje generowanie przerwania",
+            "rejestr do zapisu i odczytu, zawiera pola FADD (adres funkcji przydzielony przez hosta) oraz FEN (flaga aktywności endpointów). Odpowiada rejestrowi FADDR i jest używany podczas enumeracji USB",
+            "rejestr tylko do zapisu, wpisanie 1 do bitu powoduje wyzerowanie flagi w rejestrze ISR. Odpowiada rejestrowi ICR i pozwala na czyszczenie flag RXSUSP, RXRSM, SOFINT, ENDBUSRES, WAKEUP po obsłużeniu przerwania"
+        ],
+        "correct": "rejestr tylko do odczytu"
+    },
+    {
+        "id": 263,
+        "q": "Pole FRM_NUM w rejestrze FRM_NUM (UDP):",
+        "ans": [
+            "bit ustawiany jest jeżeli odebrany pakiet SOF zawiera błąd. Reset tego bitu następuje po odebraniu pola PID pakietu SOF. Flaga FRM_ERR w tym samym rejestrze informuje o błędach ramki i umożliwia obsługę w przerwaniu",
+            "bit ustawiany jest jeżeli odebrany pakiet SOF nie zawiera błędu. Reset tego bitu następuje po odebraniu pola PID pakietu SOF. Bit FRM_OK służy do synchronizacji z ramkami USB i może być używany do precyzyjnego timingu transferów izochronicznych",
+            "pole bitowe wskazuje liczbę bajtów danych w odebranym pakiecie. Wartość ta powinna być odczytana przed odczytem danych z FIFO endpointu i określa, ile bajtów należy odczytać z rejestru FDR; odpowiada polu RXBYTECNT w rejestrze CSR"
+        ],
+        "correct": "pole bitowe przechowujące kolejne numery ramek przesyłanych przez USB. Wartość inkrementowana po każdym pakiecie SOF"
+    },
+    {
+        "id": 264,
+        "q": "Bit FRM_ERR w rejestrze FRM_NUM (UDP):",
+        "ans": [
+            "pole bitowe przechowujące kolejne numery ramek przesyłanych przez USB. Wartość jest inkrementowana przez kontroler po każdym poprawnie odebranym pakiecie SOF i może być używana do synchronizacji z hostem oraz do alokacji transferów izochronicznych",
+            "bit ustawiany jest jeżeli odebrany pakiet SOF nie zawiera błędu. Flaga FRM_OK jest zerowana po odebraniu pola PID pakietu SOF i pozwala oprogramowaniu potwierdzić poprawność ramki przed użyciem numeru ramki z pola FRM_NUM",
+            "jeżeli bit jest równy 1 oznacza, że odebrano pakiet SOF. Flaga SOFINT w rejestrze ISR jest ustawiana w tym samym momencie i generuje przerwanie, które pozwala na synchronizację oprogramowania z ramkami 1 ms"
+        ],
+        "correct": "bit ustawiany jest jeżeli odebrany pakiet SOF zawiera błąd. Reset tego bitu następuje po odebraniu pola PID pakietu SOF"
+    },
+    {
+        "id": 265,
+        "q": "Bit FRM_OK w rejestrze FRM_NUM (UDP):",
+        "ans": [
+            "bit ustawiany jest jeżeli odebrany pakiet SOF zawiera błąd. Flaga FRM_ERR w tym samym rejestrze jest ustawiana przy błędach CRC lub formatu ramki i powinna być sprawdzana przed użyciem numeru ramki z pola FRM_NUM",
+            "pole bitowe przechowujące kolejne numery ramek przesyłanych przez USB. Wartość jest aktualizowana przez host w każdym pakiecie SOF (co 1 ms) i umożliwia precyzyjne planowanie transferów zgodnie z harmonogramem magistrali USB",
+            "jeżeli bit jest równy 1 oznacza, że wykryto sekwencję End of Bus Reset. Flaga ENDBUSRES w rejestrze ISR jest ustawiana w tym samym momencie i sygnalizuje konieczność przygotowania endpointu 0 do enumeracji"
+        ],
+        "correct": "bit ustawiany jest jeżeli odebrany pakiet SOF nie zawiera błędu. Reset tego bitu następuje po odebraniu pola PID pakietu SOF"
+    },
+    {
+        "id": 266,
+        "q": "Rejestr GLB_STAT (Global State Register) w module UDP:",
+        "ans": [
+            "rejestr tylko do odczytu. Zawiera informacje o stanie globalnym urządzenia (adresowanie, konfiguracja) ale nie pozwala na ich modyfikację – zapis do FADDEN i CONFG odbywa się przez inny rejestr",
+            "rejestr tylko do zapisu, zawiera te same bity co rejestr statusowy ISR. Służy do włączania przerwań przez wpisanie 1 do bitu odpowiadającego fladze w ISR; rejestr IER pełni tę funkcję w module UDP",
+            "rejestr tylko do zapisu, wpisanie 1 do bitu powoduje wyzerowanie flagi w rejestrze ISR. Odpowiada rejestrowi ICR i pozwala na skasowanie flag RXSUSP, RXRSM, SOFINT, ENDBUSRES, WAKEUP po ich obsłużeniu w procedurze przerwania"
+        ],
+        "correct": "rejestr do zapisu i odczytu"
+    },
+    {
+        "id": 267,
+        "q": "Bit FADDEN w rejestrze GLB_STAT (UDP):",
+        "ans": [
+            "przy odczycie tego bitu 0 wskazuje, że urządzenie nie jest skonfigurowane, natomiast 1 wskazuje, że urządzenie jest już skonfigurowane. Zapis 1 należy wykonać po odebraniu SetConfiguration; do tego momentu aktywny jest tylko endpoint 0. Odpowiada bitowi CONFG",
+            "pole bitowe gdzie należy zapisać adres przydzielony przez hosta podczas enumeracji. Wartość z zakresu 1–127 jest zapisywana po odebraniu żądania SetAddress; pole FADD w rejestrze FADDR przechowuje ten adres",
+            "jeżeli bit jest równy 0 endpointy mikrokontrolera są zablokowane, jeżeli bit jest równy 1 endpointy są aktywne. Bit FEN w rejestrze FADDR pełni tę funkcję i jest ustawiany przez UDP po odebraniu żądania reset od hosta"
+        ],
+        "correct": "przy odczycie tego bitu 0 wskazuje, urządzenie nie jest zaadresowane, natomiast 1 wskazuje, że urządzenie jest już zaadresowane. Zapis 1 do tego bitu należy wykonać po odebraniu żądania hosta SetAddress podczas enumeracji. Zapis 0 nie powoduje żadnego efektu"
+    },
+    {
+        "id": 268,
+        "q": "Bit CONFG w rejestrze GLB_STAT (UDP):",
+        "ans": [
+            "przy odczycie tego bitu 0 wskazuje, urządzenie nie jest zaadresowane, natomiast 1 wskazuje, że urządzenie jest już zaadresowane. Zapis 1 wykonuje się po obsłużeniu SetAddress i zapisaniu adresu do FADD; bit FADDEN odzwierciedla ten stan",
+            "pole bitowe gdzie należy zapisać adres przydzielony przez hosta. Adres z żądania SetAddress (1–127) jest zapisywany do pola FADD w rejestrze FADDR, a następnie ustawiany jest bit FADDEN w GLB_STAT",
+            "jeżeli bit jest równy 1 oznacza, że wystąpiło przerwanie pochodzące od odpowiedniego endpointu. Bity EP0INT–EP5INT w rejestrze ISR pełnią tę funkcję; szczegóły przerwania są dostępne w powiązanym rejestrze CSR endpointu"
+        ],
+        "correct": "przy odczycie tego bitu 0 wskazuje, że urządzenie nie jest skonfigurowane, natomiast 1 wskazuje, że urządzenie jest już skonfigurowane. Zapis 1 do tego bitu należy wykonać po odebraniu żądania hosta SetConfiguration podczas enumeracji"
+    },
+    {
+        "id": 269,
+        "q": "Rejestr FADDR (Function Address Register) w module UDP:",
+        "ans": [
+            "rejestr tylko do odczytu. Zawiera aktualny adres urządzenia i stan endpointów (FADD, FEN) ale nie pozwala na ich zmianę – zapis odbywa się przez rejestr podczas obsługi żądań SetAddress i reset",
+            "rejestr tylko do zapisu, zawiera te same bity co rejestr statusowy ISR. Wpisanie 1 do bitu odblokowuje przerwanie związane z daną flagą; rejestr IER w module UDP odpowiada za włączanie przerwań",
+            "rejestr tylko do zapisu, bity używane do resetowania odpowiednich endpointów. Bity EP0–EP5 w rejestrze RST_EP służą do resetu endpointów – ustawienie i wyzerowanie bitu powoduje wyzerowanie wskaźnika FIFO i RXBYTECNT w CSR"
+        ],
+        "correct": "rejestr do zapisu i odczytu"
+    },
+    {
+        "id": 270,
+        "q": "Pole FADD w rejestrze FADDR (UDP):",
+        "ans": [
+            "jeżeli bit jest równy 0 endpointy mikrokontrolera są zablokowane, jeżeli bit jest równy 1 endpointy są aktywne. Bit FEN w tym samym rejestrze FADDR jest ustawiany przez UDP po odebraniu żądania reset od hosta i musi być 1, aby endpointy mogły przyjmować dane",
+            "pole bitowe przechowujące kolejne numery ramek przesyłanych przez USB. Wartość jest inkrementowana po każdym pakiecie SOF i jest dostępna w rejestrze FRM_NUM; służy do synchronizacji i alokacji transferów izochronicznych",
+            "pole bitowe wskazuje liczbę bajtów danych w odebranym pakiecie. Pole RXBYTECNT w rejestrze CSR endpointu zawiera tę informację; należy odczytać tyle bajtów z FIFO (rejestr FDR), ile wskazuje RXBYTECNT"
+        ],
+        "correct": "pole bitowe gdzie należy zapisać adres przydzielony przez hosta podczas enumeracji. Po resecie procesora wartość tego pola wynosi 0"
+    },
+    {
+        "id": 271,
+        "q": "Bit FEN w rejestrze FADDR (UDP):",
+        "ans": [
+            "pole bitowe gdzie należy zapisać adres przydzielony przez hosta podczas enumeracji. Wartość z żądania SetAddress (1–127) jest zapisywana do pola FADD w tym samym rejestrze FADDR przed ustawieniem bitu FADDEN w GLB_STAT",
+            "przy odczycie tego bitu 0 wskazuje, urządzenie nie jest zaadresowane. Bit FADDEN w rejestrze GLB_STAT odzwierciedla stan adresowania; zapis 1 do FADDEN należy wykonać po zapisaniu adresu do FADD i odebraniu SetAddress",
+            "jeżeli bit jest równy 1 oznacza, że wystąpiło przerwanie pochodzące od odpowiedniego endpointu. Bity EP0INT–EP5INT w rejestrze ISR sygnalizują przerwania endpointów; szczegóły są w rejestrze CSR danego endpointu"
+        ],
+        "correct": "jeżeli bit jest równy 0 endpointy mikrokontrolera są zablokowane, jeżeli bit jest równy 1 endpointy mikrokontrolera są aktywne. Układ UDP ustawia ten bit po odebraniu żądania reset od hosta"
+    },
+    {
+        "id": 272,
+        "q": "Rejestr ISR (Interrupt Status Register) w module UDP:",
+        "ans": [
+            "rejestr tylko do zapisu, zawiera te same bity co rejestr statusowy ISR. Rejestr IER służy do włączania przerwań – wpisanie 1 do bitu odblokowuje przerwanie związane z odpowiadającą mu flagą w ISR; zapis 0 nie ma efektu",
+            "rejestr do zapisu i odczytu, zawiera bity EP0..EP5. Rejestr RST_EP ma taką strukturę – bity służą do resetowania endpointów przez ustawienie i wyzerowanie bitu EPx, co zeruje wskaźnik FIFO i RXBYTECNT w CSR",
+            "rejestr tylko do zapisu, wpisanie 1 do bitu powoduje wyzerowanie flagi w rejestrze ISR. Rejestr ICR pozwala skasować flagi RXSUSP, RXRSM, SOFINT, ENDBUSRES, WAKEUP po ich obsłużeniu; zapis 0 nie powoduje żadnych efektów"
+        ],
+        "correct": "rejestr tylko do odczytu"
+    },
+    {
+        "id": 273,
+        "q": "Bity EP0INT..EP5INT w rejestrze ISR (UDP):",
+        "ans": [
+            "jeżeli bit jest równy 1 oznacza, że przez 3ms nie wykryto aktywności na magistrali USB i należy zmienić stan urządzenia na SUSPEND. Flaga RXSUSP w ISR sygnalizuje wejście w tryb uśpienia; urządzenie powinno ograniczyć pobór prądu do momentu wykrycia RESUME",
+            "jeżeli bit jest równy 1 oznacza, że odebrano pakiet SOF. Flaga SOFINT w rejestrze ISR jest ustawiana co 1 ms przy poprawnym odbiorze ramki i może generować przerwanie służące do synchronizacji z harmonogramem magistrali USB",
+            "bity używane do resetowania odpowiednich endpointów. W rejestrze RST_EP bity EP0–EP5 służą do resetu – ustawienie bitu EPx, a następnie jego wyzerowanie powoduje wyzerowanie wskaźnika FIFO i pola RXBYTECNT w rejestrze CSR endpointu"
+        ],
+        "correct": "jeżeli bit jest równy 1 oznacza, że wystąpiło przerwanie pochodzące od odpowiedniego endpointu. Szczegóły przerwania należy sprawdzić z powiązanym rejestrem CSR. Jeżeli bit jest równy 0 przerwanie nie wystąpiło"
+    },
+    {
+        "id": 274,
+        "q": "Bit RXSUSP w rejestrze ISR (UDP):",
+        "ans": [
+            "jeżeli bit jest równy 1 oznacza, że wykryto aktywność na magistrali USB i należy zmienić stan urządzenia na RESUME. Flaga RXRSM jest ustawiana po okresie SUSPEND, gdy host wysyła sygnał wznowienia; oprogramowanie powinno przywrócić pełną aktywność urządzenia",
+            "jeżeli bit jest równy 1 oznacza, że odebrano pakiet SOF. Flaga SOFINT sygnalizuje odbiór ramki co 1 ms i może być używana do synchronizacji transferów izochronicznych oraz do odświeżania numeru ramki w rejestrze FRM_NUM",
+            "jeżeli bit jest równy 1 oznacza, że wystąpiło przerwanie pochodzące od odpowiedniego endpointu. Bity EP0INT–EP5INT wskazują, który endpoint wywołał przerwanie; szczegóły (RXSETUP, RX_DATA_BK0, TXCOMP itd.) należy odczytać z rejestru CSR endpointu"
+        ],
+        "correct": "jeżeli bit jest równy 1 oznacza, że przez 3ms nie wykryto aktywności na magistrali USB i należy zmienić stan urządzenia na SUSPEND. W przeciwnym wypadku bit jest równy 0"
+    },
+    {
+        "id": 275,
+        "q": "Bit RXRSM w rejestrze ISR (UDP):",
+        "ans": [
+            "jeżeli bit jest równy 1 oznacza, że przez 3ms nie wykryto aktywności na magistrali USB. Flaga RXSUSP sygnalizuje wejście w stan SUSPEND; urządzenie powinno wtedy zredukować pobór prądu i czekać na sygnał RESUME lub WAKEUP",
+            "jeżeli bit jest równy 1 oznacza, że odebrano pakiet SOF. Flaga SOFINT jest ustawiana przy każdym poprawnie odebranym pakiecie Start-of-Frame i pozwala na synchronizację oprogramowania z ramkami 1 ms wysyłanymi przez hosta",
+            "jeżeli bit jest równy 1 oznacza, że wykryto sekwencję End of Bus Reset. Flaga ENDBUSRES sygnalizuje zakończenie resetu magistrali przez hosta; należy wtedy przygotować endpoint 0 do enumeracji i wyzerować FADDEN oraz CONFG w GLB_STAT"
+        ],
+        "correct": "jeżeli bit jest równy 1 oznacza, że wykryto aktywność na magistrali USB i należy zmienić stan urządzenia na RESUME. W przeciwnym wypadku bit jest równy 0"
+    },
+    {
+        "id": 276,
+        "q": "Bit SOFINT w rejestrze ISR (UDP):",
+        "ans": [
+            "jeżeli bit jest równy 1 oznacza, że przez 3ms nie wykryto aktywności na magistrali USB. Flaga RXSUSP wymusza przejście w stan SUSPEND; po wyzerowaniu aktywności na linii D+ i D- przez 3 ms kontroler ustawia ten bit i generuje przerwanie",
+            "jeżeli bit jest równy 1 oznacza, że wykryto sekwencję End of Bus Reset. Flaga ENDBUSRES sygnalizuje zakończenie resetu przez hosta; w procedurze obsługi należy przygotować się do enumeracji na endpoincie 0 i wyzerować stan adresowania oraz konfiguracji",
+            "jeżeli bit jest równy 1 oznacza, że od ostatniego zerowania flag statusowych host przesłał rozkaz RESUME lub RESET. Flaga WAKEUP informuje o wznowieniu lub resecie magistrali i powinna być obsłużona wraz z wyzerowaniem w rejestrze ICR"
+        ],
+        "correct": "jeżeli bit jest równy 1 oznacza, że odebrano pakiet SOF. W przeciwnym wypadku bit jest równy 0"
+    },
+    {
+        "id": 277,
+        "q": "Bit ENDBUSRES w rejestrze ISR (UDP):",
+        "ans": [
+            "jeżeli bit jest równy 1 oznacza, że odebrano pakiet SOF. Flaga SOFINT jest ustawiana co 1 ms przy odbiorze ramki i może generować przerwanie; numer bieżącej ramki jest dostępny w polu FRM_NUM rejestru FRM_NUM",
+            "jeżeli bit jest równy 1 oznacza, że wystąpiło przerwanie pochodzące od odpowiedniego endpointu. Bity EP0INT–EP5INT wskazują numer endpointu; przyczynę przerwania (odebranie danych, SETUP, TXCOMP, STALL itd.) odczytuje się z rejestru CSR",
+            "jeżeli bit jest równy 1 oznacza, że wykryto aktywność na magistrali USB. Flaga RXRSM sygnalizuje wznowienie po stanie SUSPEND – host wysłał sygnał RESUME i urządzenie powinno wrócić do pełnej aktywności"
+        ],
+        "correct": "jeżeli bit jest równy 1 oznacza, że wykryto sekwencję End of Bus Reset i należy przygotować się na odbieranie żądań na endpoincie 0. Oznacza to, że host rozpoczyna enumerację. W przeciwnym wypadku bit jest równy 0"
+    },
+    {
+        "id": 278,
+        "q": "Bit WAKEUP w rejestrze ISR (UDP):",
+        "ans": [
+            "jeżeli bit jest równy 1 oznacza, że odebrano pakiet SOF. Flaga SOFINT jest ustawiana przy każdym odbiorze ramki Start-of-Frame; po obsłużeniu przerwania należy wyzerować flagę zapisując 1 do odpowiedniego bitu w rejestrze ICR",
+            "jeżeli bit jest równy 1 oznacza, że wykryto sekwencję End of Bus Reset. Flaga ENDBUSRES wymaga przygotowania endpointu 0 do enumeracji, wyzerowania FADDEN i CONFG oraz ewentualnie adresu w FADD przed obsługą żądań SetAddress i SetConfiguration",
+            "jeżeli bit jest równy 1 oznacza, że przez 3ms nie wykryto aktywności na magistrali USB. Flaga RXSUSP wymusza przejście w stan SUSPEND i ograniczenie poboru prądu; urządzenie pozostaje w uśpieniu do wykrycia RESUME lub WAKEUP"
+        ],
+        "correct": "jeżeli bit jest równy 1 oznacza, że od ostatniego zerowania flag statusowych host przesłał rozkaz RESUME lub RESET. W przeciwnym wypadku bit jest równy 0"
+    },
+    {
+        "id": 279,
+        "q": "Rejestr IER (Interrupt Enable Register) w module UDP:",
+        "ans": [
+            "rejestr tylko do zapisu, zawiera te same bity co rejestr statusowy ISR. Wpisanie 1 do odpowiedniego bitu powoduje zablokowanie przerwania. Rejestr IDR pełni tę funkcję – zapis 1 do bitu maskuje przerwanie, a aktualna maska jest odczytywalna w rejestrze IMR",
+            "rejestr tylko do odczytu, zawiera te same bity co rejestr statusowy ISR. Rejestr IMR odzwierciedla aktualną maskę przerwań: bit 0 oznacza przerwanie zablokowane, bit 1 – przerwanie aktywne; odczyt nie modyfikuje flag",
+            "rejestr tylko do zapisu, wpisanie 1 do bitu powoduje wyzerowanie flagi w rejestrze ISR. Rejestr ICR służy do czyszczenia flag RXSUSP, RXRSM, SOFINT, ENDBUSRES, WAKEUP po ich obsłużeniu w procedurze przerwania; zapis 0 nie ma efektu"
+        ],
+        "correct": "rejestr tylko do zapisu, zawiera te same bity co rejestr statusowy ISR. Wpisanie 1 do odpowiedniego bitu powoduje odblokowanie przerwania z nim związanego. Wpisanie 0 nie powoduje żadnych efektów"
+    },
+    {
+        "id": 280,
+        "q": "Rejestr IDR (Interrupt Disable Register) w module UDP:",
+        "ans": [
+            "rejestr tylko do zapisu, zawiera te same bity co rejestr statusowy ISR. Wpisanie 1 powoduje odblokowanie przerwania. Rejestr IER włącza przerwania – zapis 1 do bitu odpowiadającego fladze w ISR odblokowuje generowanie przerwania przy ustawieniu tej flagi",
+            "rejestr tylko do odczytu, zawiera te same bity co rejestr statusowy ISR. Aktualny stan maski przerwań można odczytać z rejestru IMR: bit 1 oznacza przerwanie włączone, bit 0 – wyłączone; wartość odzwierciedla wcześniejsze zapisy do IER i IDR",
+            "rejestr do zapisu i odczytu, zawiera bity EP0..EP5. Rejestr RST_EP ma taką strukturę – bity służą do resetowania endpointów przez sekwencję ustawienia i wyzerowania bitu EPx, co zeruje wskaźnik FIFO i pole RXBYTECNT w rejestrze CSR endpointu"
+        ],
+        "correct": "rejestr tylko do zapisu, zawiera te same bity co rejestr statusowy ISR. Wpisanie 1 do odpowiedniego bitu powoduje zablokowanie przerwania z nim związanego. Wpisanie 0 nie powoduje żadnych efektów"
+    },
+    {
+        "id": 281,
+        "q": "Rejestr IMR (Interrupt Mask Register) w module UDP:",
+        "ans": [
+            "rejestr tylko do zapisu, zawiera te same bity co rejestr statusowy ISR. Rejestry IER i IDR służą do zapisu – IER włącza przerwania (zapis 1), IDR wyłącza (zapis 1); aktualna maska jest tylko odczytywalna w IMR",
+            "rejestr do zapisu i odczytu, zawiera pola FADD (adres funkcji) oraz FEN (aktywność endpointów). Rejestr FADDR ma taką strukturę i jest używany do zapisu adresu z SetAddress oraz odczytu stanu endpointów po resecie",
+            "rejestr tylko do zapisu, wpisanie 1 do bitu powoduje wyzerowanie flagi w rejestrze ISR. Rejestr ICR pozwala skasować flagi RXSUSP, RXRSM, SOFINT, ENDBUSRES, WAKEUP; zapis 0 nie powoduje żadnych efektów"
+        ],
+        "correct": "rejestr tylko do odczytu, zawiera te same bity co rejestr statusowy ISR. Jeżeli dany bit jest równy 0 oznacza, że przerwanie z nim związane jest zablokowane. Jeżeli dany bit jest równy 1 oznacza, że przerwanie z nim związane jest aktywne"
+    },
+    {
+        "id": 282,
+        "q": "Rejestr ICR (Interrupt Clear Register) w module UDP:",
+        "ans": [
+            "rejestr tylko do odczytu, zawiera te same bity co rejestr statusowy ISR. Odczyt zwraca aktualny stan flag przerwań; rejestr IMR pozwala odczytać maskę (które przerwania są włączone), a nie stan flag",
+            "rejestr do zapisu i odczytu, zawiera bity EP0..EP5. Rejestr RST_EP ma taką strukturę – zapis 1 do bitu EPx, a następnie 0, resetuje dany endpoint (zeruje wskaźnik FIFO i RXBYTECNT w CSR); odczyt zwraca nieokreśloną wartość",
+            "rejestr tylko do zapisu, zawiera te same bity co rejestr statusowy ISR. Wpisanie 1 powoduje odblokowanie przerwania. Rejestr IER włącza przerwania; zapis 1 do bitu odpowiadającego fladze w ISR odblokowuje generowanie przerwania"
+        ],
+        "correct": "rejestr tylko do zapisu. Wpisanie 1 do odpowiedniego bitu (RXSUSP, RXRSM, SOFINT, ENDBUSRES, WAKEUP) powoduje wyzerowanie flagi przerwania w rejestrze statusowym ISR. Wpisanie 0 nie powoduje żadnych efektów"
+    },
+    {
+        "id": 283,
+        "q": "Rejestr RST_EP (Reset Endpoint Register) w module UDP:",
+        "ans": [
+            "rejestr tylko do odczytu. Zawiera informacje o stanie endpointów lub flagach przerwań; w module UDP rejestry tylko do odczytu to np. ISR (stan flag), IMR (maska przerwań), FRM_NUM (numer ramki). RST_EP wymaga zapisu do resetu",
+            "rejestr tylko do zapisu, wpisanie 1 do bitu powoduje wyzerowanie flagi w rejestrze ISR. Rejestr ICR czyści flagi RXSUSP, RXRSM, SOFINT, ENDBUSRES, WAKEUP; nie czyści flag EP0INT–EP5INT – te zeruje się przez obsługę rejestru CSR endpointu",
+            "rejestr do zapisu i odczytu, zawiera pole FIFO_DATA. Rejestry FDR0–FDR5 mają taką strukturę – pole FIFO_DATA służy do zapisu i odczytu danych z kolejki FIFO danego endpointu; RST_EP zawiera bity EP0–EP5 do resetu endpointów"
+        ],
+        "correct": "rejestr do zapisu i odczytu. Bity EP0..EP5 używane do resetowania odpowiednich endpointów. Po zresetowaniu endpointu zostaje wyzerowany wskaźnik kolejki FIFO oraz pole RXBYTECNT w odpowiednim rejestrze CSR. Aby endpoint został zresetowany należy ustawić jego bit EPx a następnie go wyzerować"
+    },
+    {
+        "id": 284,
+        "q": "Rejestry CSR0..CSR5 (Endpoint Control and Status Register) w module UDP:",
+        "ans": [
+            "rejestr tylko do odczytu, zawiera numery ramek przesyłanych przez USB. Pole FRM_NUM w rejestrze FRM_NUM przechowuje numer ramki inkrementowany po każdym pakiecie SOF; rejestry CSR dotyczą stanu i konfiguracji endpointów, nie ramek",
+            "rejestr tylko do zapisu, bity używane do resetowania endpointów. Rejestr RST_EP zawiera bity EP0–EP5 do resetu – sekwencja ustawienia i wyzerowania bitu zeruje FIFO i RXBYTECNT w CSR; rejestry CSR służą do konfiguracji i statusu, nie do resetu",
+            "rejestry do zapisu i odczytu, zawierają pole FIFO_DATA. Pole FIFO_DATA znajduje się w rejestrach FDR0–FDR5 (FIFO Data Register); rejestry CSR zawierają bity sterowania i statusu endpointu (TXCOMP, RXSETUP, TXPKTRDY, RXBYTECNT itd.)"
+        ],
+        "correct": "rejestry do zapisu lub odczytu, zawierają bity: TXCOMP, RX_DATA_BK0, RXSETUP, STALLSENT, TXPKTRDY, FORCESTALL, RX_DATA_BK1, DIR, EPTYPE, DTGLE, EPEDS, RXBYTECNT"
+    },
+    {
+        "id": 285,
+        "q": "Bit TXCOMP w rejestrze CSR endpointu UDP:",
+        "ans": [
+            "jeżeli bit jest równy 1 oznacza, że odebrano pakiet danych do kolejki FIFO banku 0. Bit RX_DATA_BK0 sygnalizuje gotowość danych w banku 0; po odczytaniu danych z FDR należy wyzerować ten bit. TXCOMP dotyczy transmisji IN do hosta",
+            "jeżeli bit jest równy 1 oznacza, że odebrano pakiet SETUP do kolejki FIFO. Bit RXSETUP jest ustawiany na endpoincie 0 przy odbiorze żądania kontrolnego; po odczytaniu danych SETUP z FIFO należy wyzerować RXSETUP i ustawić DIR",
+            "bit ten służy do generowania transakcji IN. Bit TXPKTRDY pełni tę funkcję – zapis 1 informuje, że dane są w FIFO i należy wysłać pakiet IN; urządzenie zeruje TXPKTRDY po wysłaniu. TXCOMP jest flagą statusu potwierdzenia od hosta"
+        ],
+        "correct": "po wysłaniu pakietu IN do hosta, za pomocą tego bitu możliwe jest sprawdzenie czy host potwierdził odebranie pakietu. Jeżeli bit jest równy 1 oznacza, że host potwierdził odebranie pakietu IN. Bit ten generuje przerwanie"
+    },
+    {
+        "id": 286,
+        "q": "Bit RX_DATA_BK0 w rejestrze CSR endpointu UDP:",
+        "ans": [
+            "jeżeli bit jest równy 1 oznacza, że odebrano pakiet SETUP do kolejki FIFO. Bit RXSETUP jest ustawiany przy odbiorze żądania kontrolnego na endpoincie 0; po odczytaniu 8 bajtów z FIFO i ustawieniu DIR należy wyzerować RXSETUP",
+            "po wysłaniu pakietu IN do hosta, bit równy 1 oznacza, że host potwierdził odebranie pakietu. Bit TXCOMP sygnalizuje potwierdzenie ACK od hosta; po obsłużeniu należy go wyzerować. RX_DATA_BK0 dotyczy odbioru danych OUT, nie transmisji IN",
+            "bit używany jedynie dla endpointów dual-bank. Jeżeli bit jest równy 1 oznacza, że odebrano pakiet danych do kolejki FIFO banku 1. Bit RX_DATA_BK1 dotyczy banku 1; RX_DATA_BK0 dotyczy banku 0 i jest używany także w endpointach bez dual-bank"
+        ],
+        "correct": "jeżeli bit jest równy 1 oznacza, że odebrano pakiet danych do kolejki FIFO banku 0, jeżeli bit jest równy 0 nie odebrano żadnego pakietu danych do banku 0. Po odczytaniu danych z FIFO należy wyzerować ten bit. Bit ten generuje przerwanie"
+    },
+    {
+        "id": 287,
+        "q": "Bit RXSETUP w rejestrze CSR endpointu UDP:",
+        "ans": [
+            "jeżeli bit jest równy 1 oznacza, że odebrano pakiet danych do kolejki FIFO banku 0. Bit RX_DATA_BK0 sygnalizuje odbiór danych OUT w banku 0; RXSETUP dotyczy wyłącznie pakietów SETUP (żądania kontrolne) na endpoincie 0",
+            "jeżeli bit jest równy 1 oznacza, że host potwierdził wysłany wcześniej pakiet STALL. Bit STALLSENT jest ustawiany po potwierdzeniu STALL przez hosta; RXSETUP informuje o odebraniu pakietu SETUP z 8 bajtami żądania kontrolnego",
+            "bit ten służy do generowania transakcji IN. Bit TXPKTRDY pełni tę funkcję – zapis 1 do TXPKTRDY oznacza, że dane do wysłania są w FIFO i urządzenie ma rozpocząć transmisję IN. RXSETUP jest flagą odbioru, nie wysyłania"
+        ],
+        "correct": "jeżeli bit jest równy 1 oznacza, że odebrano pakiet SETUP do kolejki FIFO, jeżeli bit jest równy 0 nie odebrano żadnego pakietu SETUP. Po odczytaniu danych z FIFO należy wyzerować ten bit. Bit ten generuje przerwanie"
+    },
+    {
+        "id": 288,
+        "q": "Bit STALLSENT w rejestrze CSR endpointu UDP:",
+        "ans": [
+            "zapisując 1 do tego bitu program powoduje wysyłanie do hosta pakietu STALL na każde żądanie hosta. Bit FORCESTALL pełni tę funkcję – zapis 1 włącza automatyczne odpowiadanie STALL; zapis 0 przywraca normalną obsługę. STALLSENT jest flagą statusu potwierdzenia",
+            "bit ten służy do generowania transakcji IN. Bit TXPKTRDY informuje, że dane do wysłania są w FIFO i urządzenie ma wysłać pakiet IN; STALLSENT jest ustawiany przez sprzęt po potwierdzeniu przez hosta wysłanego wcześniej pakietu STALL",
+            "jeżeli bit jest równy 1 oznacza, że odebrano pakiet SETUP do kolejki FIFO. Bit RXSETUP sygnalizuje odbiór żądania kontrolnego; STALLSENT dotyczy potwierdzenia przez hosta wysłanego przez urządzenie pakietu STALL, nie odbioru SETUP"
+        ],
+        "correct": "jeżeli bit jest równy 1 oznacza, że host potwierdził wysłany wcześniej pakiet STALL, jeżeli jest równy 0 host jeszcze nie potwierdził pakietu STALL. Po potwierdzeniu należy wyzerować ten bit. Bit generuje przerwanie. Podczas transferu izochronicznego bit równy 1 oznacza, że w odebranym pakiecie wykryto błąd sumy CRC"
+    },
+    {
+        "id": 289,
+        "q": "Bit TXPKTRDY w rejestrze CSR endpointu UDP:",
+        "ans": [
+            "po wysłaniu pakietu IN do hosta, bit równy 1 oznacza, że host potwierdził odebranie pakietu. Bit TXCOMP sygnalizuje potwierdzenie ACK; TXPKTRDY jest bitem sterującym zapisywanym przez program przed wysłaniem, a zerowanym przez sprzęt po wysłaniu",
+            "zapisując 1 do tego bitu program powoduje wysyłanie do hosta pakietu STALL. Bit FORCESTALL włącza tryb ciągłego odpowiadania STALL; TXPKTRDY służy do inicjacji transmisji IN – zapis 1 oznacza gotowość danych w FIFO do wysłania",
+            "jeżeli bit jest równy 1 oznacza, że odebrano pakiet danych do kolejki FIFO banku 0. Bit RX_DATA_BK0 sygnalizuje odbiór danych OUT; TXPKTRDY dotyczy kierunku IN i jest zapisywany przez program przed umieszczeniem danych w FIFO"
+        ],
+        "correct": "bit ten służy do generowania transakcji IN. Zapisując 1 do tego bitu program użytkownika informuje, że dane pakietu do wysłania znajdują się w FIFO i należy rozpocząć wysyłanie danych. Bit jest zerowany przez urządzenie po wysłaniu pakietu"
+    },
+    {
+        "id": 290,
+        "q": "Bit FORCESTALL w rejestrze CSR endpointu UDP:",
+        "ans": [
+            "jeżeli bit jest równy 1 oznacza, że host potwierdził wysłany wcześniej pakiet STALL. Bit STALLSENT jest flagą statusu i jest ustawiany przez sprzęt po potwierdzeniu; FORCESTALL jest bitem sterującym zapisywanym przez program",
+            "bit ten służy do generowania transakcji IN. Bit TXPKTRDY inicjuje transmisję IN (zapis 1 = dane w FIFO gotowe do wysłania); FORCESTALL nie wpływa na transmisję IN, lecz wymusza odpowiedź STALL na każde żądanie hosta do danego endpointu",
+            "jeżeli bit jest równy 1 oznacza, że odebrano pakiet SETUP do kolejki FIFO. Bit RXSETUP sygnalizuje odbiór żądania kontrolnego; FORCESTALL nie dotyczy odbioru – powoduje wysyłanie STALL zamiast normalnej obsługi żądań"
+        ],
+        "correct": "zapisując 1 do tego bitu program użytkownika powoduje wysyłanie do hosta pakietu STALL na każde żądanie hosta. Zapisując 0 do tego bitu urządzenie powraca do stanu normalnego"
+    },
+    {
+        "id": 291,
+        "q": "Bit RX_DATA_BK1 w rejestrze CSR endpointu UDP:",
+        "ans": [
+            "jeżeli bit jest równy 1 oznacza, że odebrano pakiet danych do kolejki FIFO banku 0. Bit RX_DATA_BK0 dotyczy banku 0; RX_DATA_BK1 dotyczy banku 1 i jest używany w endpointach z dual-bank do naprzemiennego odbioru do dwóch banków FIFO",
+            "jeżeli bit jest równy 0 możliwa jest transakcja OUT, jeżeli bit jest równy 1 możliwa jest transakcja IN. Bit DIR w rejestrze CSR endpointu 0 określa kierunek po odebraniu SETUP (zgodnie z polem bmRequestType); RX_DATA_BK1 dotyczy odbioru danych do banku 1",
+            "pole bitowe określa typ transferu obsługiwany przez dany endpoint. Pole EPTYPE definiuje typ (kontrolny, izochroniczny, masowy, przerwaniowy i kierunek); RX_DATA_BK1 jest pojedynczym bitem flagi odbioru danych do banku 1"
+        ],
+        "correct": "bit używany jedynie dla endpointów, które mogą pracować w trybie dual-bank. Jeżeli bit jest równy 1 oznacza, że odebrano pakiet danych do kolejki FIFO banku 1, jeżeli bit jest równy 0 nie odebrano żadnego pakietu danych do banku 1. Po odczytaniu danych z FIFO należy wyzerować ten bit. Bit ten generuje przerwanie"
+    },
+    {
+        "id": 292,
+        "q": "Bit DIR w rejestrze CSR endpointu UDP:",
+        "ans": [
+            "jeżeli bit jest równy 1 oznacza, że odebrano pakiet danych do kolejki FIFO banku 1. Bit RX_DATA_BK1 sygnalizuje odbiór do banku 1; DIR określa kierunek następnej fazy transferu kontrolnego (IN lub OUT) po odebraniu SETUP",
+            "pole bitowe określa typ transferu obsługiwany przez dany endpoint. Pole EPTYPE zawiera kod typu (000 kontrolny, 001/101 izochroniczny, 010/110 masowy, 011/111 przerwaniowy); DIR jest pojedynczym bitem kierunku dla transferu kontrolnego",
+            "jeżeli bit jest równy 0 oznacza, że otrzymano pakiet DATA0, jeżeli bit jest równy 1 oznacza, że otrzymano pakiet DATA1. Bit DTGLE (Data Toggle) przechowuje stan naprzemienności pakietów DATA0/DATA1; DIR dotyczy kierunku transakcji kontrolnej"
+        ],
+        "correct": "bit używany jedynie dla endpointów, które mogą pracować przy transferze kontrolnym. Jeżeli bit jest równy 0 możliwa jest transakcja OUT, jeżeli bit jest równy 1 możliwa jest transakcja IN. Bit musi być ustawiony przed wyzerowaniem bitu RXSETUP, zgodnie z kierunkiem odczytanym w pakiecie SETUP"
+    },
+    {
+        "id": 293,
+        "q": "Pole EPTYPE w rejestrze CSR endpointu UDP:",
+        "ans": [
+            "jeżeli bit jest równy 0 możliwa jest transakcja OUT, jeżeli bit jest równy 1 możliwa jest transakcja IN. Bit DIR określa kierunek fazy transferu kontrolnego po odebraniu SETUP; EPTYPE jest polem wielobitowym definiującym typ endpointu (kontrolny, izochroniczny, masowy, przerwaniowy)",
+            "jeżeli bit jest równy 0 oznacza, że otrzymano pakiet DATA0, jeżeli bit jest równy 1 oznacza, że otrzymano pakiet DATA1. Bit DTGLE przechowuje stan naprzemienności; EPTYPE nie dotyczy DATA0/DATA1 – określa typ transferu (kontrolny, izochroniczny, masowy, przerwaniowy) i kierunek",
+            "pole bitowe wskazuje liczbę bajtów danych w odebranym pakiecie. Pole RXBYTECNT zawiera liczbę bajtów do odczytu z FIFO; EPTYPE jest polem konfiguracyjnym określającym typ i kierunek transferu obsługiwanego przez endpoint, nie rozmiar pakietu"
+        ],
+        "correct": "pole bitowe określa typ transferu obsługiwany przez dany endpoint (000 transfer kontrolny, 001 izochroniczny OUT, 101 izochroniczny IN, 010 masowy OUT, 110 masowy IN, 011 przerwaniowy OUT, 111 przerwaniowy IN)"
+    },
+    {
+        "id": 294,
+        "q": "Bit DTGLE w rejestrze CSR endpointu UDP:",
+        "ans": [
+            "pole bitowe określa typ transferu obsługiwany przez dany endpoint. Pole EPTYPE zawiera kod typu (000 kontrolny, 001/101 izochroniczny itd.); DTGLE jest pojedynczym bitem stanu naprzemienności pakietów DATA0/DATA1 w protokole USB",
+            "jeżeli bit jest równy 0 oznacza, że dany endpoint jest zablokowany, jeżeli bit jest równy 1 oznacza, że dany endpoint jest aktywny. Bit EPEDS (Endpoint Enable Disable Status) odzwierciedla stan włączenia endpointu; DTGLE dotyczy typu odebranego pakietu danych",
+            "pole bitowe wskazuje liczbę bajtów danych w odebranym pakiecie. Pole RXBYTECNT określa, ile bajtów odczytać z FIFO po odebraniu pakietu; DTGLE nie zawiera rozmiaru – informuje tylko, czy ostatni odebrany pakiet to DATA0 (0) czy DATA1 (1)"
+        ],
+        "correct": "jeżeli bit jest równy 0 oznacza, że otrzymano pakiet DATA0, jeżeli bit jest równy 1 oznacza, że otrzymano pakiet DATA1"
+    },
+    {
+        "id": 295,
+        "q": "Bit EPEDS w rejestrze CSR endpointu UDP:",
+        "ans": [
+            "jeżeli bit jest równy 0 oznacza, że otrzymano pakiet DATA0, jeżeli bit jest równy 1 oznacza, że otrzymano pakiet DATA1. Bit DTGLE (Data Toggle) przechowuje stan naprzemienności; EPEDS nie dotyczy pakietów – informuje o włączeniu lub wyłączeniu endpointu",
+            "pole bitowe określa typ transferu obsługiwany przez dany endpoint. Pole EPTYPE definiuje typ (kontrolny, izochroniczny, masowy, przerwaniowy) i kierunek; EPEDS jest pojedynczym bitem enable/disable danego endpointu",
+            "pole bitowe wskazuje liczbę bajtów danych w odebranym pakiecie. Pole RXBYTECNT w rejestrze CSR zawiera liczbę bajtów w odebranym pakiecie; EPEDS jest bitem stanu aktywności endpointu (0 zablokowany, 1 aktywny), nie rozmiaru"
+        ],
+        "correct": "jeżeli bit jest równy 0 oznacza, że dany endpoint jest zablokowany, jeżeli bit jest równy 1 oznacza, że dany endpoint jest aktywny"
+    },
+    {
+        "id": 296,
+        "q": "Pole RXBYTECNT w rejestrze CSR endpointu UDP:",
+        "ans": [
+            "pole bitowe określa typ transferu obsługiwany przez dany endpoint. Pole EPTYPE definiuje typ (kontrolny, izochroniczny, masowy, przerwaniowy) i kierunek IN/OUT; RXBYTECNT jest polem tylko do odczytu informującym o liczbie bajtów w odebranym pakiecie",
+            "pole bitowe do zapisu i odczytu. Pole zawierające daną zapisywaną lub odczytywaną z kolejki FIFO danego endpointu. Pole FIFO_DATA w rejestrach FDR0–FDR5 służy do zapisu i odczytu danych; RXBYTECNT jest polem tylko do odczytu w CSR i podaje liczbę bajtów do odczytu",
+            "pole bitowe zawierające daną zapisywaną lub odczytywaną z kolejki FIFO danego endpointu. Rejestry FDR zawierają pole FIFO_DATA do transferu bajtów; RXBYTECNT w CSR nie zawiera danych – tylko liczbę bajtów w ostatnio odebranym pakiecie"
+        ],
+        "correct": "pole bitowe wskazuje liczbę bajtów danych w odebranym pakiecie. Taką samą liczbę bajtów należy odczytać z kolejki FIFO"
+    },
+    {
+        "id": 297,
+        "q": "Rejestry FDR0..FDR5 (FIFO Data Register) w module UDP:",
+        "ans": [
+            "rejestr tylko do odczytu, zawiera numery ramek przesyłanych przez USB. Pole FRM_NUM w rejestrze FRM_NUM przechowuje numer ramki inkrementowany po SOF; rejestry FDR są używane wyłącznie do zapisu i odczytu danych z FIFO endpointów, nie numerów ramek",
+            "rejestr do zapisu i odczytu, zawiera bity EP0..EP5 do resetowania endpointów. Rejestr RST_EP zawiera bity do resetu endpointów; rejestry FDR0–FDR5 zawierają tylko pole FIFO_DATA do transferu bajtów danych między CPU a FIFO danego endpointu",
+            "pole bitowe wskazuje liczbę bajtów danych w odebranym pakiecie. Pole RXBYTECNT w rejestrze CSR endpointu podaje liczbę bajtów do odczytu; rejestry FDR służą do faktycznego odczytu lub zapisu tych bajtów (pole FIFO_DATA), nie do przechowywania licznika"
+        ],
+        "correct": "rejestry do zapisu i odczytu. Pole FIFO_DATA zawierające daną zapisywaną lub odczytywaną z kolejki FIFO danego endpointu"
+    }
+];
+    document.getElementById('totalCount').innerText = questionsData.length;
+
+    function renderQuestions(data) {
+        const container = document.getElementById('questionsContainer');
+        container.innerHTML = '';
+        data.forEach(item => {
+            const card = document.createElement('div');
+            card.className = 'card';
+            
+            let answersHtml = `<div class="ans correct">&gt; ${escapeHtml(item.correct)}</div>`;
+            item.ans.forEach(ans => {
+                answersHtml += `<div class="ans">  ${escapeHtml(ans)}</div>`;
+            });
+
+            card.innerHTML = `
+                <div class="q-header">
+                    <span class="q-num">Pytanie ${item.id}</span>
+                </div>
+                <div class="q-text">${escapeHtml(item.q)}</div>
+                <div class="answers">
+                    ${answersHtml}
+                </div>
+            `;
+            container.appendChild(card);
+        });
+        document.getElementById('resultCounter').innerText = `Widoczne pytania: ${data.length}/${questionsData.length}`;
+    }
+
+    function escapeHtml(text) {
+        return text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#039;");
+    }
+
+    function filterQuestions() {
+        const query = document.getElementById('searchInput').value.toLowerCase();
+        const filtered = questionsData.filter(item => {
+            const matchQ = item.q.toLowerCase().includes(query);
+            const matchCorrect = item.correct.toLowerCase().includes(query);
+            const matchAns = item.ans.some(a => a.toLowerCase().includes(query));
+            return matchQ || matchCorrect || matchAns;
+        });
+        renderQuestions(filtered);
+    }
+
+    renderQuestions(questionsData);
+</script>
+</body>
+</html>
